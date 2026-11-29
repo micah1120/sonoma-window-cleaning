@@ -65,12 +65,12 @@ type HomeServiceSelectorProps = {
   onBook: () => void
 }
 
-/** Desktop home column. Hidden on small screens by the parent. */
+/** Service choices under the home trust pill. */
 export function HomeServiceSelector({ onBook }: HomeServiceSelectorProps) {
   return (
-    <aside className="absolute inset-y-0 right-0 z-20 hidden w-[min(44rem,52%)] items-end px-8 pb-14 lg:flex">
+    <aside className="mt-5 hidden w-full lg:block">
       <section
-        className="w-full rounded-[1.75rem] bg-white/80 px-5 py-7 shadow-[0_24px_70px_rgba(34,51,79,0.16)]"
+        className="w-full rounded-[1.75rem] bg-white/80 px-3 py-4 shadow-[0_24px_70px_rgba(34,51,79,0.16)] sm:px-5 sm:py-7"
         aria-labelledby="home-service-selector-title"
       >
         <p

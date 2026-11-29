@@ -32,7 +32,7 @@ export function HomePage() {
       <div
         className={cn(
           'absolute inset-x-0 bottom-0 z-10 max-w-3xl px-5 pb-[calc(75px+1.75rem-50px)] sm:px-8 sm:pb-[calc(75px+2.25rem-50px)]',
-          'lg:right-auto lg:max-w-[calc(100%-min(44rem,52%)-2.5rem)] lg:px-12 lg:pb-14',
+          'lg:px-12 lg:pb-14',
         )}
       >
         <h1 className="oasis-fade-up font-sans font-black uppercase leading-[0.88] tracking-[-0.02em] text-white drop-shadow-[0_4px_32px_rgba(0,0,0,0.45)]">
@@ -69,10 +69,9 @@ export function HomePage() {
             ))}
           </ul>
         </div>
+        <HomeServiceSelector onBook={openBook} />
         </div>
       </div>
-
-      <HomeServiceSelector onBook={openBook} />
     </div>
   )
 }
