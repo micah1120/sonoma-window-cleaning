@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CalendarDays, SolarPanel } from 'lucide-react'
 
 import { EstimateQuoteFields } from '@/components/home/EstimateQuoteFields'
+import { QuoteCustomerStep } from '@/components/home/QuoteCustomerStep'
 import {
   bookNowSelectorStroke,
   solarLucideSelectorStroke,
@@ -38,6 +39,7 @@ export function ServiceQuoteApp({
       ? selectEstimateService(defaultEstimateInput, initialService)
       : defaultEstimateInput,
   )
+  const [step, setStep] = useState<'build' | 'details'>('build')
   const result = useMemo(() => computeEstimate(input), [input])
   const hasService = Object.values(input.services).some(Boolean)
   const screensOnly =
@@ -49,10 +51,12 @@ export function ServiceQuoteApp({
 
   function selectService(serviceId: ServiceId) {
     setInput((prev) => selectEstimateService(prev, serviceId))
+    setStep('build')
   }
 
   function resetQuote() {
     setInput(resetEstimateInput())
+    setStep('build')
   }
 
   return (
@@ -76,6 +80,8 @@ export function ServiceQuoteApp({
         Choose one service for this quote. The total updates as you go.
       </p>
 
+      {step === 'build' ? (
+      <>
       <div className="mt-6 flex items-center justify-between gap-3">
         <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-[var(--oasis-navy-muted)]">
           Service
@@ -163,8 +169,10 @@ export function ServiceQuoteApp({
           </button>
         ) : null}
       </div>
+      </>
+      ) : null}
 
-      {hasService ? (
+      {step === 'build' && hasService ? (
         <EstimateQuoteFields
           input={input}
           onChange={setInput}
@@ -172,7 +180,14 @@ export function ServiceQuoteApp({
         />
       ) : null}
 
-      <div className="mt-6 flex items-end justify-between">
+      {step === 'details' && showTotal ? (
+        <QuoteCustomerStep
+          input={input}
+          result={result}
+          onBack={() => setStep('build')}
+        />
+      ) : (
+      <div className="mt-6 flex items-end justify-between gap-4">
         <div>
           <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-[var(--oasis-navy-muted)]">
             Estimated total
@@ -181,10 +196,22 @@ export function ServiceQuoteApp({
             Final price confirmed on site.
           </p>
         </div>
-        <p className="max-w-[55%] text-right font-serif text-3xl leading-tight tracking-[-0.03em] text-[var(--oasis-navy)] sm:text-4xl">
-          {showTotal ? formatEstimateTotal(result, true) : '—'}
-        </p>
+        <div className="flex flex-col items-end gap-3">
+          <p className="max-w-[12rem] text-right font-serif text-3xl leading-tight tracking-[-0.03em] text-[var(--oasis-navy)] sm:max-w-none sm:text-4xl">
+            {showTotal ? formatEstimateTotal(result, true) : '—'}
+          </p>
+          {showTotal ? (
+            <button
+              type="button"
+              onClick={() => setStep('details')}
+              className="rounded-full bg-[var(--oasis-navy)] px-5 py-2.5 font-sans text-sm font-semibold text-white"
+            >
+              Continue
+            </button>
+          ) : null}
+        </div>
       </div>
+      )}
     </section>
   )
 }

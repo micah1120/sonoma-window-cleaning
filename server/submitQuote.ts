@@ -1,0 +1,205 @@
+import { createClient } from '@supabase/supabase-js'
+import nodemailer from 'nodemailer'
+
+import {
+  quoteCustomerSchema,
+  type QuoteSubmission,
+} from '../src/lib/quoteSubmission.ts'
+
+type QuoteEnv = {
+  supabaseUrl?: string
+  supabaseServiceKey?: string
+  smtpHost?: string
+  smtpPort?: string
+  smtpUser?: string
+  smtpPass?: string
+  quoteTo?: string
+}
+
+export type QuoteHandlerResult = {
+  status: number
+  body: {
+    ok: boolean
+    id?: string
+    emailed?: boolean
+    message: string
+  }
+}
+
+export async function submitQuote(
+  payload: unknown,
+  env: QuoteEnv,
+): Promise<QuoteHandlerResult> {
+  const parsed = parseSubmission(payload)
+  if (!parsed.success) {
+    return { status: 400, body: { ok: false, message: parsed.message } }
+  }
+  if (parsed.data.companyWebsite) {
+    return { status: 200, body: { ok: true, emailed: true, message: 'Received.' } }
+  }
+
+  const saved = await saveQuote(parsed.data, env)
+  if (!saved.body.ok || !saved.body.id) return saved
+
+  const emailed = await emailQuote(parsed.data, saved.body.id!, env)
+  if (!emailed.ok) {
+    return {
+      status: 202,
+      body: {
+        ok: true,
+        id: saved.body.id,
+        emailed: false,
+        message: 'Your quote was saved. The office email could not be sent.',
+      },
+    }
+  }
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      id: saved.body.id,
+      emailed: true,
+      message: 'Work order sent to Sonoma Window Cleaning.',
+    },
+  }
+}
+
+function parseSubmission(payload: unknown):
+  | { success: true; data: QuoteSubmission }
+  | { success: false; message: string } {
+  if (!payload || typeof payload !== 'object') {
+    return { success: false, message: 'Missing quote details.' }
+  }
+  const body = payload as QuoteSubmission
+  const customer = quoteCustomerSchema.safeParse({
+    name: body.name,
+    phone: body.phone,
+    email: body.email,
+    serviceArea: body.serviceArea,
+    comments: body.comments ?? '',
+  })
+  if (!customer.success) {
+    return {
+      success: false,
+      message: customer.error.issues[0]?.message ?? 'Check the contact details.',
+    }
+  }
+  if (!body.serviceId || !body.serviceLabel || !body.quoteDisplay) {
+    return { success: false, message: 'Build a quote before submitting.' }
+  }
+  if (!Number.isFinite(body.quoteTotal) || body.quoteTotal < 0) {
+    return { success: false, message: 'Quote total is missing.' }
+  }
+  return {
+    success: true,
+    data: {
+      ...customer.data,
+      serviceId: body.serviceId,
+      serviceLabel: body.serviceLabel,
+      quoteTotal: Math.round(body.quoteTotal),
+      quoteTotalHigh:
+        body.quoteTotalHigh == null ? undefined : Math.round(body.quoteTotalHigh),
+      quoteDisplay: body.quoteDisplay,
+      lines: Array.isArray(body.lines) ? body.lines : [],
+      estimateInput: body.estimateInput ?? {},
+      companyWebsite: body.companyWebsite ?? '',
+    },
+  }
+}
+
+async function saveQuote(
+  quote: QuoteSubmission,
+  env: QuoteEnv,
+): Promise<QuoteHandlerResult> {
+  if (!env.supabaseUrl || !env.supabaseServiceKey) {
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        message: 'Quote storage is not configured yet.',
+      },
+    }
+  }
+
+  const supabase = createClient(env.supabaseUrl, env.supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data, error } = await supabase
+    .from('quotes')
+    .insert({
+      customer_name: quote.name,
+      phone: quote.phone,
+      email: quote.email,
+      service_area: quote.serviceArea,
+      comments: quote.comments || null,
+      service_id: quote.serviceId,
+      service_label: quote.serviceLabel,
+      quote_total: quote.quoteTotal,
+      quote_total_high: quote.quoteTotalHigh ?? null,
+      quote_display: quote.quoteDisplay,
+      line_items: quote.lines,
+      estimate_input: quote.estimateInput,
+    })
+    .select('id')
+    .single()
+
+  if (error || !data) {
+    return {
+      status: 502,
+      body: { ok: false, message: 'The quote could not be saved.' },
+    }
+  }
+
+  return { status: 200, body: { ok: true, id: data.id, message: 'Saved.' } }
+}
+
+async function emailQuote(
+  quote: QuoteSubmission,
+  id: string,
+  env: QuoteEnv,
+): Promise<{ ok: boolean }> {
+  if (!env.smtpHost || !env.smtpUser || !env.smtpPass) return { ok: false }
+
+  const to = env.quoteTo || 'admin@sonomawindowcleaning.com'
+  const port = Number(env.smtpPort || 587)
+  const transport = nodemailer.createTransport({
+    host: env.smtpHost,
+    port,
+    secure: port === 465,
+    auth: { user: env.smtpUser, pass: env.smtpPass },
+  })
+
+  const lines = quote.lines
+    .map((line) => `• ${line.label}: ${line.amount}`)
+    .join('\n')
+
+  try {
+    await transport.sendMail({
+      from: env.smtpUser,
+      to,
+      replyTo: quote.email,
+      subject: `Work order ${quote.quoteDisplay} · ${quote.name}`,
+      text: [
+        `Quote ${id}`,
+        `${quote.serviceLabel}`,
+        `Total: ${quote.quoteDisplay}`,
+        '',
+        `Name: ${quote.name}`,
+        `Phone: ${quote.phone}`,
+        `Email: ${quote.email}`,
+        `Service area: ${quote.serviceArea}`,
+        '',
+        lines,
+        '',
+        quote.comments ? `Comments:\n${quote.comments}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    })
+  } catch {
+    return { ok: false }
+  }
+
+  return { ok: true }
+}
