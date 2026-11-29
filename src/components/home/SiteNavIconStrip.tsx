@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { CalendarCheck, Calculator } from 'lucide-react'
 
-import { navTooltipLeft } from '@/components/home/nav-tooltips'
+import { navTooltipBelow, navTooltipLeft } from '@/components/home/nav-tooltips'
 import {
   siteNavIconStroke,
   solarLucideStroke,
@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
 
 type SiteNavIconStripProps = {
   open: boolean
+  /** Home opens a horizontal row to the left of the button. Other pages drop down. */
+  expand?: 'down' | 'left'
   onNavigate: () => void
   onBook: () => void
   onQuote: () => void
@@ -20,24 +22,33 @@ type SiteNavIconStripProps = {
 
 export function SiteNavIconStrip({
   open,
+  expand = 'down',
   onNavigate,
   onBook,
   onQuote,
 }: SiteNavIconStripProps) {
   const location = useLocation()
-  const navRowStyle = {
-    height: `calc((100dvh - 4.75rem) / ${siteNavStripItemCount})`,
-    maxHeight: '4.75rem',
-    minHeight: '2.75rem',
-  } as const
+  const opensLeft = expand === 'left'
+  const navRowStyle = opensLeft
+    ? ({ width: '4.75rem', height: '4.75rem' } as const)
+    : ({
+        height: `calc((100dvh - 4.75rem) / ${siteNavStripItemCount})`,
+        maxHeight: '4.75rem',
+        minHeight: '2.75rem',
+      } as const)
+  const tooltipClass = opensLeft ? navTooltipBelow : navTooltipLeft
 
   return (
     <nav
       className={cn(
-        'flex w-[4.75rem] flex-col items-stretch overflow-x-visible transition-[max-height,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        'flex items-stretch overflow-visible transition-[max-height,max-width,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        opensLeft ? 'h-[4.75rem] flex-row' : 'w-[4.75rem] flex-col',
         open
-          ? 'max-h-[calc(100dvh-4.75rem)] opacity-100'
-          : 'pointer-events-none max-h-0 overflow-hidden opacity-0',
+          ? opensLeft
+            ? 'max-w-[calc(4.75rem*9)] opacity-100'
+            : 'max-h-[calc(100dvh-4.75rem)] opacity-100'
+          : 'pointer-events-none overflow-hidden opacity-0',
+        !open && (opensLeft ? 'max-w-0' : 'max-h-0'),
       )}
       aria-label="Pages"
       aria-hidden={!open}
@@ -47,7 +58,7 @@ export function SiteNavIconStrip({
         const active = location.pathname === link.to
         const className = cn(
           'group/icon relative z-[1] flex min-h-11 w-full shrink-0 items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          open ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
+          open ? 'translate-y-0 opacity-100' : opensLeft ? 'translate-x-2 opacity-0' : '-translate-y-2 opacity-0',
           active
             ? 'bg-[var(--oasis-fill-active)] text-[var(--oasis-navy)]'
             : 'text-[var(--oasis-navy-muted)] hover:bg-[var(--oasis-fill-idle)] hover:text-[var(--oasis-navy)]',
@@ -87,7 +98,7 @@ export function SiteNavIconStrip({
                 }
               />
             ) : null}
-            <span role="tooltip" className={navTooltipLeft}>
+            <span role="tooltip" className={tooltipClass}>
               {link.label}
             </span>
           </Link>
@@ -107,11 +118,11 @@ export function SiteNavIconStrip({
         }}
         className={cn(
           'group/icon relative z-[1] flex min-h-11 w-full shrink-0 items-center justify-center text-[var(--oasis-navy)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--oasis-fill-idle)]',
-          open ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
+          open ? 'translate-y-0 opacity-100' : opensLeft ? 'translate-x-2 opacity-0' : '-translate-y-2 opacity-0',
         )}
       >
         <Calculator className="size-6" strokeWidth={siteNavIconStroke} />
-        <span role="tooltip" className={navTooltipLeft}>
+        <span role="tooltip" className={tooltipClass}>
           Quote
         </span>
       </button>
@@ -129,11 +140,11 @@ export function SiteNavIconStrip({
         }}
         className={cn(
           'group/icon relative z-[1] flex min-h-11 w-full shrink-0 items-center justify-center text-[var(--oasis-navy)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--oasis-fill-idle)]',
-          open ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
+          open ? 'translate-y-0 opacity-100' : opensLeft ? 'translate-x-2 opacity-0' : '-translate-y-2 opacity-0',
         )}
       >
         <CalendarCheck className="size-6" strokeWidth={siteNavIconStroke} />
-        <span role="tooltip" className={navTooltipLeft}>
+        <span role="tooltip" className={tooltipClass}>
           Book now
         </span>
       </button>

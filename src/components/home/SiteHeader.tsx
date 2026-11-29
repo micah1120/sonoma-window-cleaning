@@ -80,13 +80,17 @@ export function SiteHeader({
           </button>
           <div
             className={cn(
-              'absolute top-full right-0 z-10 overflow-visible',
+              'absolute z-10 overflow-visible',
+              floatingNav && location.pathname === '/'
+                ? 'top-0 right-full'
+                : 'top-full right-0',
               open &&
                 'bg-white shadow-[0_4px_24px_rgba(28,28,26,0.08),0_1px_0_rgba(28,28,26,0.06)]',
             )}
           >
             <SiteNavIconStrip
               open={open}
+              expand={location.pathname === '/' ? 'left' : 'down'}
               onNavigate={close}
               onBook={onBook}
               onQuote={onQuote}

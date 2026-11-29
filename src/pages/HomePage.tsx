@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from 'react'
+import { type CSSProperties } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { Calendar, DollarSign, Layers, Van } from 'lucide-react'
+import { Calendar, DollarSign, Van } from 'lucide-react'
 
-import { HomeServiceSelectorOverlay } from '@/components/home/HomeServiceSelectorOverlay'
+import { HomeServiceSelector } from '@/components/home/HomeServiceSelectorOverlay'
 import type { SiteOutletContext } from '@/components/layout/site-outlet-context'
 import { siteConfig } from '@/config/site'
 import { cn } from '@/lib/utils'
@@ -17,7 +17,6 @@ const heroTrustPoints = [
 
 export function HomePage() {
   const { openBook } = useOutletContext<SiteOutletContext>()
-  const [selectorOpen, setSelectorOpen] = useState(false)
 
   return (
     <div className="relative h-full min-h-0 overflow-hidden bg-white">
@@ -32,8 +31,8 @@ export function HomePage() {
       />
       <div
         className={cn(
-          'absolute inset-x-0 bottom-0 z-10 max-w-3xl px-5 pb-[calc(75px+1.75rem)] sm:px-8 sm:pb-[calc(75px+2.25rem)]',
-          'lg:max-w-4xl lg:px-12 lg:pb-14',
+          'absolute inset-x-0 bottom-0 z-10 max-w-3xl px-5 pb-[calc(75px+1.75rem-50px)] sm:px-8 sm:pb-[calc(75px+2.25rem-50px)]',
+          'lg:right-auto lg:max-w-[calc(100%-min(44rem,52%)-2.5rem)] lg:px-12 lg:pb-14',
         )}
       >
         <h1 className="oasis-fade-up font-sans font-black uppercase leading-[0.88] tracking-[-0.02em] text-white drop-shadow-[0_4px_32px_rgba(0,0,0,0.45)]">
@@ -55,7 +54,7 @@ export function HomePage() {
           gutters, and solar for homes and businesses across Sonoma.
         </p>
         <div className="mt-5 w-fit max-w-full rounded-[1.75rem] border border-white/30 bg-white/40 px-5 py-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.12)] backdrop-blur-md sm:rounded-[2rem] sm:px-6 sm:py-4">
-          <ul className="flex flex-col items-start gap-3 text-white sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-3">
+          <ul className="flex flex-row flex-nowrap items-center gap-x-3.5 text-white sm:gap-x-8">
             {heroTrustPoints.map(({ label, Icon }) => (
               <li key={label} className="flex items-center gap-2.5">
                 <Icon
@@ -63,32 +62,17 @@ export function HomePage() {
                   strokeWidth={1.65}
                   aria-hidden
                 />
-                <span className="font-sans text-sm font-medium tracking-wide sm:text-base">
+                <span className="font-sans text-xs font-medium tracking-wide whitespace-nowrap sm:text-base">
                   {label}
                 </span>
               </li>
             ))}
           </ul>
         </div>
-        <button
-          type="button"
-          onClick={() => setSelectorOpen(true)}
-          className={cn(
-            'mt-7 inline-flex w-fit items-center justify-center gap-2.5 rounded-lg border-2 border-white bg-transparent px-6 py-4 font-sans text-base font-semibold tracking-wide text-white shadow-lg transition-colors',
-            'hover:bg-white/15 active:bg-white/25 sm:px-7 sm:py-[1.125rem] sm:text-lg',
-          )}
-        >
-          <Layers className="size-5 shrink-0 sm:size-[1.35rem]" strokeWidth={1.5} aria-hidden />
-          Select a service
-        </button>
         </div>
       </div>
 
-      <HomeServiceSelectorOverlay
-        open={selectorOpen}
-        onClose={() => setSelectorOpen(false)}
-        onBook={openBook}
-      />
+      <HomeServiceSelector onBook={openBook} />
     </div>
   )
 }
