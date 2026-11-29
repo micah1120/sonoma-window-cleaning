@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <defs>
+    <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 9 L9 0 M-2 2 L2 -2 M7 11 L11 7" stroke="#21222c" stroke-width="0.95" stroke-linecap="round"/>
+    </pattern>
+    <clipPath id="archMesh">
+      <path d="M72 68 H168 V188 H72 Z"/>
+    </clipPath>
+  </defs>
+  <g stroke="#21222c" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path
+      d="M56 188 V92 Q56 48 120 48 Q184 48 184 92 V188"
+      stroke-width="4.2"
+    />
+    <path
+      d="M66 188 V96 Q66 58 120 58 Q174 58 174 96 V188"
+      stroke-width="2.6"
+    />
+    <g clip-path="url(#archMesh)">
+      <rect x="72" y="68" width="96" height="120" fill="url(#mesh)"/>
+    </g>
+    <path d="M50 196 H190" stroke-width="4"/>
+    <path d="M48 200 H192" stroke-width="2.4"/>
+  </g>
+</svg>

@@ -2,12 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource/libre-bodoni/400.css";
+@import "@fontsource/libre-bodoni/700.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --font-serif: 'Libre Bodoni', Georgia, serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +42,12 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-oasis-ink: var(--oasis-ink);
+    --color-oasis-muted: var(--oasis-muted);
+    --color-oasis-accent: var(--oasis-accent);
+    --color-oasis-navy: var(--oasis-navy);
+    --color-oasis-fill-idle: var(--oasis-fill-idle);
+    --color-oasis-surface: var(--oasis-surface);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -46,17 +55,48 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --animate-oasis-scroll-cue-bob: oasis-scroll-cue-bob 1.75s ease-in-out infinite;
+}
+
+@keyframes oasis-scroll-cue-bob {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(4px);
+    }
 }
 
 :root {
+    /* Marketing shell: strict B&W — warm fills live in legacy vars only */
+    --oasis-canvas: #ffffff;
+    --oasis-main: #ffffff;
+    --oasis-surface: #f4f5f8;
+    /* Logo ink (sonoma-logo.png) */
+    --oasis-navy: #21222c;
+    --oasis-navy-muted: #5a5d6a;
+    --oasis-fill-idle: #e9eaef;
+    --oasis-fill-hover: #e9eaef;
+    --oasis-fill-active: #dde1ea;
+    --oasis-elevated: #ffffff;
+    --oasis-ink: #21222c;
+    --oasis-muted: #5a6478;
+    --oasis-muted-soft: #7a8496;
+    --oasis-line: color-mix(in srgb, var(--oasis-navy) 14%, transparent);
+    --oasis-line-strong: color-mix(in srgb, var(--oasis-navy) 22%, transparent);
+    --oasis-accent: var(--oasis-navy);
+    --oasis-accent-soft: color-mix(in srgb, var(--oasis-navy) 12%, transparent);
+    --oasis-shadow: 0 20px 48px rgb(28 28 26 / 0.07);
+    --oasis-shadow-sm: 0 8px 24px rgb(28 28 26 / 0.05);
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
+    --primary: #21222c;
+    --primary-foreground: #ffffff;
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
@@ -127,4 +167,297 @@
   html {
     @apply font-sans;
     }
+}
+
+.oasis-home {
+  font-feature-settings: 'kern' 1;
+  color: var(--oasis-ink);
+  background-color: var(--oasis-canvas);
+  position: relative;
+  isolation: isolate;
+}
+
+.oasis-home::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.45;
+  background:
+    radial-gradient(
+      90% 70% at 100% 0%,
+      rgb(74 107 102 / 0.06),
+      transparent 55%
+    ),
+    radial-gradient(
+      80% 60% at 0% 100%,
+      rgb(28 28 26 / 0.04),
+      transparent 50%
+    );
+}
+
+
+.oasis-main-scroll {
+  background: linear-gradient(
+    180deg,
+    var(--oasis-main) 0%,
+    var(--oasis-canvas) 45%,
+    var(--oasis-main) 100%
+  );
+}
+
+.oasis-section-kicker {
+  color: var(--oasis-accent);
+  letter-spacing: 0.38em;
+}
+
+.oasis-body {
+  color: color-mix(in srgb, var(--oasis-muted) 88%, var(--oasis-ink));
+}
+
+.oasis-section-band {
+  margin-inline: -1.5rem;
+  padding-inline: 1.5rem;
+  border-block: 1px solid var(--oasis-line);
+  background: color-mix(in srgb, var(--oasis-surface) 55%, var(--oasis-main));
+}
+
+@media (min-width: 1024px) {
+  .oasis-section-band {
+    margin-inline: -3.5rem;
+    padding-inline: 3.5rem;
+  }
+}
+
+.oasis-image-frame {
+  padding: 0.65rem;
+  background: var(--oasis-elevated);
+  border: 1px solid var(--oasis-line);
+  box-shadow: var(--oasis-shadow-sm);
+}
+
+.oasis-image-frame__inner {
+  position: relative;
+  overflow: hidden;
+}
+
+.oasis-image-frame__inner::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 55%,
+    rgb(28 28 26 / 0.18) 100%
+  );
+}
+
+.oasis-estimator-card {
+  background: var(--oasis-elevated);
+  border: 1px solid var(--oasis-line);
+  box-shadow: var(--oasis-shadow);
+}
+
+.oasis-estimator-total {
+  background: var(--oasis-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--oasis-accent) 22%, transparent);
+}
+
+.oasis-service-card {
+  background: var(--oasis-elevated);
+  border: 1px solid var(--oasis-line);
+  box-shadow: var(--oasis-shadow-sm);
+  transition:
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.oasis-service-card:hover {
+  border-color: var(--oasis-line-strong);
+  box-shadow: var(--oasis-shadow);
+  transform: translateY(-2px);
+}
+
+.oasis-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background: var(--oasis-accent-soft);
+  color: var(--oasis-accent);
+}
+
+.oasis-hero-rule {
+  width: 3rem;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--oasis-accent),
+    color-mix(in srgb, var(--oasis-accent) 35%, transparent)
+  );
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.oasis-brand-logo {
+  filter: brightness(0) saturate(100%) invert(19%) sepia(47%) saturate(1186%)
+    hue-rotate(186deg) brightness(95%) contrast(92%);
+}
+
+.oasis-brand-logo-white {
+  filter: brightness(0) invert(1) drop-shadow(0 2px 14px rgb(28 28 26 / 0.35));
+}
+
+.oasis-brand-logo-light {
+  mix-blend-mode: screen;
+}
+
+.job-estimator {
+  --est-ink: var(--oasis-ink);
+  --est-muted: var(--oasis-navy-muted);
+  --est-line: color-mix(in srgb, var(--oasis-navy) 16%, transparent);
+  --est-chip: var(--oasis-navy);
+  --est-chip-text: #fff;
+}
+
+.oasis-checkbox {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  border: 2px solid color-mix(in srgb, var(--oasis-navy) 55%, transparent);
+  border-radius: 0.25rem;
+  background: transparent;
+}
+
+.oasis-checkbox::after {
+  content: '';
+  width: 0.3rem;
+  height: 0.55rem;
+  border: solid var(--oasis-navy);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-0.5px, -1px) scale(0);
+  transition: transform 120ms ease;
+}
+
+.oasis-checkbox:checked {
+  border-color: var(--oasis-navy);
+  background: transparent;
+}
+
+.oasis-checkbox:checked::after {
+  transform: rotate(45deg) translate(-0.5px, -1px) scale(1);
+}
+
+.oasis-dark .job-estimator {
+  --est-ink: #f4f1ec;
+  --est-muted: rgb(244 241 236 / 0.62);
+  --est-line: rgb(255 255 255 / 0.12);
+  --est-chip: #f4f1ec;
+  --est-chip-text: #1a1c1f;
+  background: #24272b;
+  border-color: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+}
+
+.oasis-dark .job-estimator .oasis-section-kicker {
+  color: rgb(244 241 236 / 0.45);
+}
+
+.oasis-dark .oasis-estimator-total {
+  background: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+.oasis-dark .estimator-input {
+  background: #141618;
+  color: #f4f1ec;
+  border-color: rgb(255 255 255 / 0.14);
+}
+
+.oasis-dark .estimator-input:focus-visible {
+  border-color: #f4f1ec;
+  box-shadow: none;
+}
+
+.oasis-parallax {
+  background-size: cover;
+  background-position: center;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.oasis-left-rail {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--oasis-surface) 85%, white) 0%,
+    var(--oasis-main) 55%,
+    var(--oasis-canvas) 100%
+  );
+  box-shadow: inset -1px 0 0 var(--oasis-line);
+}
+
+.estimator-input {
+  width: 100%;
+  border: 1px solid var(--oasis-line-strong);
+  background: color-mix(in srgb, var(--oasis-main) 65%, white);
+  padding: 0.5rem 0.625rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: black;
+  outline: none;
+}
+
+.estimator-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.estimator-input:focus-visible {
+  border-color: var(--oasis-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oasis-accent) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oasis-reveal {
+    transition-duration: 1200ms;
+  }
+
+  .oasis-fade-up > *,
+  .oasis-fade-up-item {
+    animation: oasis-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--oasis-stagger-base, 40ms) + (var(--i, 0) * 75ms));
+  }
+
+  .oasis-fade-up > *:nth-child(1) { --i: 0; }
+  .oasis-fade-up > *:nth-child(2) { --i: 1; }
+  .oasis-fade-up > *:nth-child(3) { --i: 2; }
+  .oasis-fade-up > *:nth-child(4) { --i: 3; }
+  .oasis-fade-up > *:nth-child(5) { --i: 4; }
+  .oasis-fade-up > *:nth-child(6) { --i: 5; }
+  .oasis-fade-up > *:nth-child(7) { --i: 6; }
+  .oasis-fade-up > *:nth-child(8) { --i: 7; }
+  .oasis-fade-up > *:nth-child(9) { --i: 8; }
+  .oasis-fade-up > *:nth-child(10) { --i: 9; }
+  .oasis-fade-up > *:nth-child(11) { --i: 10; }
+  .oasis-fade-up > *:nth-child(12) { --i: 11; }
+}
+
+@keyframes oasis-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

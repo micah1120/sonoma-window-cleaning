@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <defs>
+    <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 9 L9 0 M-2 2 L2 -2 M7 11 L11 7" stroke="#21222c" stroke-width="0.95" stroke-linecap="round"/>
+    </pattern>
+    <clipPath id="leftMesh">
+      <rect x="58" y="48" width="52" height="140" rx="1"/>
+    </clipPath>
+    <clipPath id="rightMesh">
+      <rect x="130" y="48" width="52" height="140" rx="1"/>
+    </clipPath>
+  </defs>
+  <g stroke="#21222c" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="44" y="34" width="152" height="168" rx="3" stroke-width="4.2"/>
+    <line x1="120" y1="42" x2="120" y2="194" stroke-width="3.2"/>
+    <rect x="54" y="44" width="60" height="148" rx="2" stroke-width="2.6"/>
+    <rect x="126" y="44" width="60" height="148" rx="2" stroke-width="2.6"/>
+    <g clip-path="url(#leftMesh)">
+      <rect x="58" y="48" width="52" height="140" fill="url(#mesh)"/>
+    </g>
+    <g clip-path="url(#rightMesh)">
+      <rect x="130" y="48" width="52" height="140" fill="url(#mesh)"/>
+    </g>
+    <path d="M38 208 H202" stroke-width="4"/>
+    <path d="M36 212 H204" stroke-width="2.4"/>
+  </g>
+</svg>

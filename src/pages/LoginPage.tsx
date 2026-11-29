@@ -7,7 +7,7 @@ export function LoginPage() {
   return (
     <section className="mx-auto flex max-w-md flex-col px-4 py-16 sm:px-6 sm:py-20">
       <h1 className="font-heading text-3xl font-semibold tracking-tight">
-        Sign in
+        Sign In
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Access your dashboard.{' '}

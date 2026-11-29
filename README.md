@@ -1,4 +1,4 @@
-# React Vite Starter (full boilerplate)
+# Sonoma Window Cleaning (`sonoma-window-cleaning`)
 
 GitHub-ready template: **React 19**, **Vite**, **React Router**, **Tailwind v4**, **shadcn/ui**, **TanStack Query**, **React Hook Form + Zod**, **Supabase Auth** (optional), **next-themes**, **Vitest**, and **GitHub Actions CI**. Deploy on **Vercel**.
 

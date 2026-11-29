@@ -1,0 +1,99 @@
+import { useCallback, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+
+import { SiteNavIconStrip } from '@/components/home/SiteNavIconStrip'
+import { cn } from '@/lib/utils'
+
+type SiteHeaderProps = {
+  onBook: () => void
+  onQuote: () => void
+  menuOpen: boolean
+  onMenuOpenChange: (open: boolean) => void
+}
+
+export function SiteHeader({
+  onBook,
+  onQuote,
+  menuOpen: open,
+  onMenuOpenChange: setOpen,
+}: SiteHeaderProps) {
+  const close = useCallback(() => setOpen(false), [setOpen])
+  const location = useLocation()
+  const floatingNav =
+    location.pathname === '/' || location.pathname.startsWith('/services/')
+
+  useEffect(() => {
+    if (!open) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, setOpen])
+
+  return (
+    <header
+      className={cn(
+        'fixed inset-x-0 top-0 z-[90]',
+        floatingNav && 'pointer-events-none lg:right-0 lg:left-auto lg:w-auto',
+      )}
+    >
+      <div
+        className={cn(
+          'hidden lg:flex',
+          floatingNav
+            ? 'fixed top-0 right-0'
+            : cn(
+                'h-[4.75rem] w-full items-center justify-end overflow-visible pr-0 pl-10',
+                open ? 'bg-white' : 'bg-white/90 backdrop-blur-md',
+              ),
+        )}
+      >
+        <div className="relative pointer-events-auto">
+          <button
+            type="button"
+            className="relative z-20 flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center bg-[var(--oasis-navy)]"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <span className="relative block h-4 w-6" aria-hidden>
+              <span
+                className={cn(
+                  'absolute left-0 h-0.5 w-6 bg-white transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  open ? 'top-1/2 -translate-y-1/2 rotate-45' : 'top-0',
+                )}
+              />
+              <span
+                className={cn(
+                  'absolute top-1/2 left-0 h-0.5 w-6 -translate-y-1/2 bg-white transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  open ? 'scale-x-0 opacity-0' : 'opacity-100',
+                )}
+              />
+              <span
+                className={cn(
+                  'absolute left-0 h-0.5 w-6 bg-white transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  open ? 'top-1/2 -translate-y-1/2 -rotate-45' : 'bottom-0',
+                )}
+              />
+            </span>
+          </button>
+          <div
+            className={cn(
+              'absolute top-full right-0 z-10 overflow-visible',
+              open &&
+                'bg-white shadow-[0_4px_24px_rgba(28,28,26,0.08),0_1px_0_rgba(28,28,26,0.06)]',
+            )}
+          >
+            <SiteNavIconStrip
+              open={open}
+              onNavigate={close}
+              onBook={onBook}
+              onQuote={onQuote}
+            />
+          </div>
+        </div>
+      </div>
+    </header>
+  )
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <defs>
+    <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 9 L9 0 M-2 2 L2 -2 M7 11 L11 7" stroke="#21222c" stroke-width="0.95" stroke-linecap="round"/>
+    </pattern>
+    <clipPath id="inner">
+      <rect x="72" y="56" width="96" height="96" rx="1"/>
+    </clipPath>
+  </defs>
+  <g stroke="#21222c" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="56" y="40" width="128" height="128" rx="3" stroke-width="4.2"/>
+    <rect x="66" y="50" width="108" height="108" rx="2" stroke-width="2.6"/>
+    <g clip-path="url(#inner)">
+      <rect x="72" y="56" width="96" height="96" fill="url(#mesh)"/>
+    </g>
+    <path d="M50 176 H190" stroke-width="4"/>
+    <path d="M48 180 H192" stroke-width="2.4"/>
+  </g>
+</svg>

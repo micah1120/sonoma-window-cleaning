@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <defs>
+    <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 9 L9 0 M-2 2 L2 -2 M7 11 L11 7" stroke="#21222c" stroke-width="0.95" stroke-linecap="round"/>
+    </pattern>
+    <pattern id="meshPatch" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M0 7 L7 0 M0 0 L7 7" stroke="#21222c" stroke-width="1.05" stroke-linecap="round"/>
+    </pattern>
+    <clipPath id="screenFill">
+      <rect x="74" y="60" width="92" height="112" rx="1"/>
+    </clipPath>
+    <clipPath id="patchFill">
+      <rect x="74" y="148" width="34" height="24" rx="0.5"/>
+    </clipPath>
+  </defs>
+  <g stroke="#21222c" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="56" y="46" width="128" height="140" rx="3" stroke-width="4.2"/>
+    <rect x="66" y="56" width="108" height="120" rx="2" stroke-width="2.6"/>
+    <g clip-path="url(#screenFill)">
+      <rect x="74" y="60" width="92" height="112" fill="url(#mesh)"/>
+      <g clip-path="url(#patchFill)">
+        <rect x="74" y="148" width="34" height="24" fill="url(#meshPatch)"/>
+      </g>
+    </g>
+    <path d="M74 148 H108 V172 H74 Z" stroke-width="2.4"/>
+    <path d="M50 186 H190" stroke-width="4"/>
+    <path d="M48 190 H192" stroke-width="2.4"/>
+    <path d="M118 186 V176" stroke-width="2.2"/>
+  </g>
+</svg>

@@ -19,7 +19,7 @@ const envSchema = z
   )
 
 const parsed = envSchema.safeParse({
-  appName: import.meta.env.VITE_APP_NAME?.trim() || 'Starter',
+  appName: import.meta.env.VITE_APP_NAME?.trim() || 'Sonoma Window Cleaning',
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL?.trim() || undefined,
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || undefined,
 })

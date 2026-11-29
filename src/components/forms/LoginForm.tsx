@@ -73,7 +73,7 @@ export function LoginForm() {
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-4 rounded border border-input accent-primary"
+          className="oasis-checkbox size-4"
           checked={mode === 'sign-up'}
           onChange={(e) =>
             setMode(e.target.checked ? 'sign-up' : 'sign-in')
