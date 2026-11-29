@@ -26,11 +26,12 @@ export function WireModal({
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center p-6 pb-[calc(75px+1.5rem)] lg:pb-6"
+      className="fixed inset-0 z-[65] overflow-y-auto overscroll-contain"
       role="dialog"
       aria-modal
       aria-labelledby={bare ? undefined : 'wire-modal-title'}
     >
+      <div className="relative flex min-h-full items-center justify-center p-4 pt-8 pb-[calc(75px+1.25rem)] sm:p-6 lg:pb-6">
       <button
         type="button"
         className={cn('absolute inset-0 bg-black/55', oasisBackdropScrim)}
@@ -79,6 +80,7 @@ export function WireModal({
             {children}
           </>
         )}
+      </div>
       </div>
     </div>
   )

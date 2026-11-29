@@ -91,11 +91,12 @@ export function HomeServiceSelectorOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto p-4 pb-[calc(75px+1.25rem)] sm:p-6 lg:z-[70] lg:pb-10"
+      className="fixed inset-0 z-[65] overflow-y-auto overscroll-contain lg:z-[70]"
       role="dialog"
       aria-modal
       aria-labelledby="home-service-selector-title"
     >
+      <div className="relative flex min-h-full items-center justify-center p-4 pt-8 pb-[calc(75px+1.25rem)] sm:p-6 lg:pb-10">
       <button
         type="button"
         className="absolute inset-0 bg-white motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
@@ -157,6 +158,7 @@ export function HomeServiceSelectorOverlay({
           </li>
         </ul>
       </section>
+      </div>
     </div>
   )
 }

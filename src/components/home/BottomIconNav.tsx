@@ -104,12 +104,14 @@ export function BottomIconNav({
           {servicesOpen ? (
             <div
               ref={servicesMenuRef}
-              className="fixed left-1/2 z-[55] w-[calc(100%-2rem)] max-w-[min(100%,22rem)] -translate-x-1/2 rounded-2xl border border-black/[0.08] bg-white px-4 py-5 shadow-[0_24px_60px_rgba(28,28,26,0.14)] sm:w-[calc(100%-3rem)]"
+              className="fixed left-1/2 z-[55] flex w-[calc(100%-2rem)] max-w-[min(100%,22rem)] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-[0_24px_60px_rgba(28,28,26,0.14)] sm:w-[calc(100%-3rem)]"
               style={{
                 bottom: MOBILE_BOTTOM_NAV_HEIGHT_PX + 14,
+                maxHeight: `calc(100svh - ${MOBILE_BOTTOM_NAV_HEIGHT_PX + 28}px)`,
               }}
               role="menu"
             >
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5">
               <h2 className="mb-4 px-1 font-sans text-[10px] font-medium uppercase tracking-[0.32em] text-black/40">
                 Services
               </h2>
@@ -155,6 +157,7 @@ export function BottomIconNav({
                   </li>
                 ))}
               </ul>
+              </div>
               <div
                 className="absolute -bottom-[7px] h-3.5 w-3.5 -translate-x-1/2 rotate-45 rounded-[3px] border border-black/[0.08] border-t-0 border-l-0 bg-white"
                 style={{ left: caretLeft ?? '50%' }}
