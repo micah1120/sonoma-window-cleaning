@@ -58,6 +58,7 @@ export function renderWorkOrderHtml(
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Work order ${escapeHtml(number)} · ${escapeHtml(siteConfig.name)}</title>
   <style>
     :root {
@@ -68,7 +69,7 @@ export function renderWorkOrderHtml(
       --wash: #f4f5f8;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
+    html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
     body {
       background: var(--wash);
       color: var(--ink);
@@ -96,13 +97,14 @@ export function renderWorkOrderHtml(
     }
     .sheet {
       width: min(8.5in, calc(100% - 32px));
+      max-width: 100%;
       margin: 24px auto 40px;
       background: var(--paper);
       box-shadow: 0 18px 50px rgb(33 34 44 / 0.12);
     }
     .sheet-inner { padding: 0.62in 0.7in 0.55in; }
     .brand { text-align: center; }
-    .brand img { width: 248px; height: auto; }
+    .brand img { width: min(248px, 72%); height: auto; }
     .brand-sub {
       margin: 2px 0 0;
       font-size: 11px;
@@ -158,7 +160,7 @@ export function renderWorkOrderHtml(
     .row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 6px 0; }
     .row + .row { border-top: 1px solid var(--line); }
     dt { color: var(--muted); font-size: 12px; padding-top: 2px; }
-    dd { margin: 0; font-size: 14px; font-weight: 600; }
+    dd { margin: 0; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
     table { width: 100%; border-collapse: collapse; margin-top: 22px; }
     th {
       padding: 0 0 8px;
@@ -224,6 +226,23 @@ export function renderWorkOrderHtml(
       line-height: 1.5;
     }
     footer strong { color: var(--ink); font-weight: 700; }
+    footer div { min-width: 0; overflow-wrap: anywhere; }
+    @media screen and (max-width: 640px) {
+      .sheet { width: auto; margin: 12px; }
+      .sheet-inner { padding: 22px 16px 20px; }
+      .brand-sub { font-size: 10px; letter-spacing: 0.18em; text-indent: 0.18em; }
+      .title-row { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 20px; }
+      h1 { font-size: 26px; letter-spacing: 0.06em; }
+      .meta { text-align: left; }
+      .cards { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 72px minmax(0, 1fr); }
+      table { table-layout: fixed; }
+      .line-label, .line-note { overflow-wrap: anywhere; }
+      .total { gap: 12px; }
+      .total-value { font-size: 28px; }
+      .fine { text-align: left; }
+      footer { flex-direction: column; gap: 8px; }
+    }
     @page { size: letter; margin: 0.45in; }
     @media print {
       body { background: white; }

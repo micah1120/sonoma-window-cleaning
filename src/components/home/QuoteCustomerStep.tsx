@@ -173,7 +173,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
 
       {preview
         ? createPortal(
-            <div className="fixed inset-0 z-[80] flex flex-col bg-[#f4f5f8]">
+            <div className="fixed inset-0 z-[80] flex max-w-full flex-col overflow-hidden bg-[#f4f5f8]">
               <div className="flex w-full shrink-0 items-center justify-end gap-2 bg-[#21222c] px-4 py-3">
                 <button
                   type="button"
@@ -194,7 +194,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
                 ref={previewFrame}
                 title="Work order"
                 srcDoc={preview}
-                className="min-h-0 w-full flex-1 border-0 bg-white"
+                className="min-h-0 w-full min-w-0 max-w-full flex-1 border-0 bg-white"
               />
             </div>,
             document.body,
