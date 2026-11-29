@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { siteConfig } from '@/config/site'
 import {
@@ -8,7 +9,7 @@ import {
   type EstimateResult,
 } from '@/lib/estimatePricing'
 import { parseQuoteCustomer, type QuoteCustomer } from '@/lib/quoteSubmission'
-import { openWorkOrder } from '@/lib/workOrder'
+import { renderWorkOrderHtml } from '@/lib/workOrder'
 import { cn } from '@/lib/utils'
 
 const emptyCustomer: QuoteCustomer = {
@@ -32,6 +33,8 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
   const [notice, setNotice] = useState('')
   const [reference, setReference] = useState<string>()
   const [sending, setSending] = useState(false)
+  const [preview, setPreview] = useState<string>()
+  const previewFrame = useRef<HTMLIFrameElement>(null)
 
   const service = siteConfig.services.find((item) => input.services[item.id])
   const quoteDisplay = formatEstimateTotal(result, true)
@@ -40,33 +43,36 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
     setCustomer((current) => ({ ...current, [key]: value }))
   }
 
-  function workOrder(id?: string) {
-    if (!service) return
-    openWorkOrder({
-      ...customer,
-      serviceLabel: service.title,
-      quoteDisplay,
-      lines: result.lines.map((line) => ({
-        label: line.label,
-        amount: formatLineAmount(line),
-        note: line.note,
-      })),
-      reference: id,
-    })
-  }
-
   function printWorkOrder() {
     const parsed = parseQuoteCustomer(customer)
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Check the contact details.')
+    if (!parsed.success || !service) {
+      setError(parsed.success ? 'Choose a service first.' : parsed.error.issues[0]?.message ?? 'Check the contact details.')
       return
     }
     setError('')
-    try {
-      workOrder(reference)
-    } catch (printError) {
-      setError(printError instanceof Error ? printError.message : 'Could not open the work order.')
-    }
+    const logoUrl = new URL(siteConfig.logo, window.location.origin).href
+    setPreview(
+      renderWorkOrderHtml(
+        {
+          ...parsed.data,
+          serviceLabel: service.title,
+          quoteDisplay,
+          lines: result.lines.map((line) => ({
+            label: line.label,
+            amount: formatLineAmount(line),
+            note: line.note,
+          })),
+          reference,
+        },
+        logoUrl,
+        { toolbar: false },
+      ),
+    )
+  }
+
+  function savePdf() {
+    previewFrame.current?.contentWindow?.focus()
+    previewFrame.current?.contentWindow?.print()
   }
 
   async function submit() {
@@ -128,7 +134,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
         </button>
       </div>
       <p className="mt-2 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
-        {service?.title} · {quoteDisplay}. We use this to send the work order and confirm the visit.
+        {service?.title} · {quoteDisplay}. Save the quote, or open a work order to print or save as a PDF.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -165,13 +171,43 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
       {error ? <p className="mt-3 font-sans text-sm text-red-700">{error}</p> : null}
       {notice ? <p className="mt-3 font-sans text-sm text-[var(--oasis-navy)]">{notice}</p> : null}
 
+      {preview
+        ? createPortal(
+            <div className="fixed inset-0 z-[80] flex flex-col bg-[#f4f5f8]">
+              <div className="flex w-full shrink-0 items-center justify-end gap-2 bg-[#21222c] px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => setPreview(undefined)}
+                  className="rounded-full px-4 py-2.5 font-sans text-sm font-semibold text-white"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={savePdf}
+                  className="rounded-full bg-white px-4 py-2.5 font-sans text-sm font-semibold text-[#21222c]"
+                >
+                  Save as PDF
+                </button>
+              </div>
+              <iframe
+                ref={previewFrame}
+                title="Work order"
+                srcDoc={preview}
+                className="min-h-0 w-full flex-1 border-0 bg-white"
+              />
+            </div>,
+            document.body,
+          )
+        : null}
+
       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         <button
           type="button"
           onClick={printWorkOrder}
           className="rounded-full border border-[var(--oasis-navy)] px-5 py-3 font-sans text-sm font-semibold text-[var(--oasis-navy)]"
         >
-          Print or save PDF
+          Work order PDF
         </button>
         <button
           type="button"
@@ -182,7 +218,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
             sending && 'opacity-60',
           )}
         >
-          {sending ? 'Sending…' : 'Submit work order'}
+          {sending ? 'Saving…' : 'Save quote'}
         </button>
       </div>
     </div>

@@ -21,5 +21,7 @@ create table if not exists public.quotes (
 
 alter table public.quotes enable row level security;
 
+grant select, insert, update, delete on table public.quotes to service_role;
+
 create index if not exists quotes_created_at_idx on public.quotes (created_at desc);
 create index if not exists quotes_email_idx on public.quotes (email);

@@ -41,7 +41,19 @@ export async function submitQuote(
   const saved = await saveQuote(parsed.data, env)
   if (!saved.body.ok || !saved.body.id) return saved
 
-  const emailed = await emailQuote(parsed.data, saved.body.id!, env)
+  if (!env.smtpHost || !env.smtpUser || !env.smtpPass) {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        id: saved.body.id,
+        emailed: false,
+        message: 'Quote saved.',
+      },
+    }
+  }
+
+  const emailed = await emailQuote(parsed.data, saved.body.id, env)
   if (!emailed.ok) {
     return {
       status: 202,
