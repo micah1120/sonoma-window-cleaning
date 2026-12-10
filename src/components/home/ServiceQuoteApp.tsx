@@ -203,7 +203,12 @@ export function ServiceQuoteApp({
       )}
       aria-labelledby={`${id}-title`}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div
+        className={cn(
+          'flex items-center justify-between gap-3',
+          step.kind !== 'mode' && 'mb-[35px]',
+        )}
+      >
         {step.kind === 'mode' ? (
           <p className="font-sans text-[11px] uppercase tracking-[0.28em] text-[var(--oasis-navy-muted)]">
             Service estimate
@@ -225,7 +230,10 @@ export function ServiceQuoteApp({
       </div>
       <h2
         id={`${id}-title`}
-        className="mt-2 font-serif text-3xl tracking-[-0.03em] text-[var(--oasis-ink)]"
+        className={cn(
+          'font-serif text-3xl tracking-[-0.03em] text-[var(--oasis-ink)]',
+          step.kind === 'mode' ? 'mt-2' : 'mt-0',
+        )}
       >
         Build Your Quote
       </h2>

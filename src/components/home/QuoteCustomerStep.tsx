@@ -141,7 +141,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
 
   return (
     <div className="mt-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="mb-[35px] flex items-center justify-between gap-3">
         <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-[var(--oasis-navy-muted)]">
           Your details
         </p>
@@ -153,7 +153,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
           Back
         </button>
       </div>
-      <p className="mt-2 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
+      <p className="font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
         {serviceLabel} · {quoteDisplay}. Download a copy, or submit the work order PDF to admin@sonomawindowcleaning.com.
       </p>
 
