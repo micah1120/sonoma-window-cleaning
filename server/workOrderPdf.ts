@@ -5,7 +5,9 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf
 
 import type { QuoteSubmission } from '../src/lib/quoteSubmission.ts'
 
+const officePhone = '707-790-6968'
 const officeEmail = 'admin@sonomawindowcleaning.com'
+const officeWebsite = 'sonomawindowcleaning.com'
 const ink = rgb(33 / 255, 34 / 255, 44 / 255)
 const muted = rgb(90 / 255, 93 / 255, 106 / 255)
 const line = rgb(217 / 255, 219 / 255, 227 / 255)
@@ -33,7 +35,18 @@ export async function renderWorkOrderPdf(quote: QuoteSubmission, id: string) {
   }
 
   y = drawCentered(page, 'WINDOW CLEANING', bold, 9, y, ink, 2.4)
-  y = drawCentered(page, 'Family owned since 1977', font, 10, y - 4, muted)
+  const contactLine = `${officePhone}  ·  ${officeEmail}  ·  ${officeWebsite}`
+  for (const contactPart of wrapText(contactLine, font, 8, 460)) {
+    y = drawCentered(page, contactPart, font, 8, y, muted)
+  }
+  y = drawCentered(
+    page,
+    'Locally owned, over 15 years of experience, and happy to help you.',
+    font,
+    10,
+    y - 4,
+    muted,
+  )
   y -= 16
   page.drawLine({ start: { x: 54, y }, end: { x: 558, y }, thickness: 1.5, color: ink })
   y -= 28

@@ -45,7 +45,9 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
   const [showFieldErrors, setShowFieldErrors] = useState(false)
   const previewFrame = useRef<HTMLIFrameElement>(null)
 
-  const service = siteConfig.services.find((item) => input.services[item.id])
+  const selectedServices = siteConfig.services.filter((item) => input.services[item.id])
+  const service = selectedServices[0]
+  const serviceLabel = selectedServices.map((item) => item.title).join(' · ')
   const quoteDisplay = formatEstimateTotal(result, true)
 
   function setField<Key extends keyof QuoteCustomer>(key: Key, value: QuoteCustomer[Key]) {
@@ -76,7 +78,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
       renderWorkOrderHtml(
         {
           ...parsed,
-          serviceLabel: service.title,
+          serviceLabel,
           quoteDisplay,
           lines: result.lines.map((line) => ({
             label: line.label,
@@ -109,8 +111,8 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...parsed,
-          serviceId: service.id,
-          serviceLabel: service.title,
+          serviceId: selectedServices.map((item) => item.id).join(','),
+          serviceLabel,
           quoteTotal: result.total,
           quoteTotalHigh: result.totalHigh,
           quoteDisplay,
@@ -146,13 +148,13 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
         <button
           type="button"
           onClick={onBack}
-          className="font-sans text-xs text-[var(--oasis-navy-muted)] transition-colors hover:text-[var(--oasis-navy)]"
+          className="rounded-full border border-[var(--oasis-navy)] px-5 py-2.5 font-sans text-sm font-semibold text-[var(--oasis-navy)]"
         >
-          Back to quote
+          Back
         </button>
       </div>
       <p className="mt-2 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
-        {service?.title} · {quoteDisplay}. Download a copy, or submit the work order PDF to admin@sonomawindowcleaning.com.
+        {serviceLabel} · {quoteDisplay}. Download a copy, or submit the work order PDF to admin@sonomawindowcleaning.com.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -217,7 +219,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
           value={customer.comments}
           onChange={(event) => setField('comments', event.target.value)}
           rows={3}
-          className="mt-1 w-full rounded-xl border border-[color-mix(in_srgb,var(--oasis-navy)_16%,transparent)] px-3 py-2 font-sans text-sm text-[var(--oasis-ink)] outline-none focus-visible:border-[var(--oasis-navy)]"
+          className="mt-1 w-full rounded-xl border border-[color-mix(in_srgb,var(--oasis-navy)_16%,transparent)] px-3 py-2 font-sans text-base text-[var(--oasis-ink)] outline-none focus-visible:border-[var(--oasis-navy)] sm:text-sm"
         />
       </label>
       <input
@@ -234,8 +236,8 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
 
       {preview
         ? createPortal(
-            <div className="fixed inset-0 z-[120] flex max-w-full flex-col overflow-hidden bg-[#f4f5f8]">
-              <div className="flex w-full shrink-0 items-center justify-end gap-2 bg-[#21222c] px-4 py-3">
+            <div className="fixed inset-0 z-[120] flex max-w-full flex-col overflow-hidden bg-[#21222c] pt-[env(safe-area-inset-top)]">
+              <div className="relative z-10 flex w-full shrink-0 items-center justify-end gap-2 bg-[#21222c] px-4 py-3">
                 <button
                   type="button"
                   onClick={() => setPreview(undefined)}
@@ -251,12 +253,14 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
                   Save as PDF
                 </button>
               </div>
-              <iframe
-                ref={previewFrame}
-                title="Work order"
-                srcDoc={preview}
-                className="min-h-0 w-full min-w-0 max-w-full flex-1 border-0 bg-white"
-              />
+              <div className="relative z-0 min-h-0 flex-1 overflow-hidden bg-[#f4f5f8]">
+                <iframe
+                  ref={previewFrame}
+                  title="Work order"
+                  srcDoc={preview}
+                  className="absolute inset-0 size-full border-0 bg-white"
+                />
+              </div>
             </div>,
             document.body,
           )
@@ -327,7 +331,7 @@ function Field({
         onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          'mt-1 w-full rounded-xl border px-3 py-2 font-sans text-sm text-[var(--oasis-ink)] outline-none focus-visible:border-[var(--oasis-navy)]',
+          'mt-1 w-full rounded-xl border px-3 py-2 font-sans text-base text-[var(--oasis-ink)] outline-none focus-visible:border-[var(--oasis-navy)] sm:text-sm',
           error
             ? 'border-red-700'
             : 'border-[color-mix(in_srgb,var(--oasis-navy)_16%,transparent)]',

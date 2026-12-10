@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { Calendar, DollarSign, Van } from 'lucide-react'
+import { Calendar, CircleDollarSign, Van } from 'lucide-react'
 
 import { HomeIntro } from '@/components/home/HomeIntro'
 import { HomeServiceSelector } from '@/components/home/HomeServiceSelectorOverlay'
@@ -17,12 +17,12 @@ const heroTitleLines = ['SONOMA', 'WINDOW', 'CLEANING'] as const
 
 const heroTrustPoints = [
   { label: 'On time', Icon: Van },
-  { label: 'Affordable', Icon: DollarSign },
+  { label: 'Affordable', Icon: CircleDollarSign },
   { label: 'Easy to book', Icon: Calendar },
 ] as const
 
 export function HomePage() {
-  const { openBook, openEstimate } = useOutletContext<SiteOutletContext>()
+  const { openBook } = useOutletContext<SiteOutletContext>()
   const [revealed, setRevealed] = useState(prefersReducedMotion)
   const [flyerOpen, setFlyerOpen] = useState(false)
 
@@ -79,7 +79,7 @@ export function HomePage() {
         >
         <p className="mt-4 max-w-md font-sans text-[clamp(0.95rem,3.5vw,1.125rem)] leading-relaxed text-white/90 drop-shadow-md">
           Locally owned with over 15 years of experience. Spotless glass, screens,
-          gutters, and solar for homes and businesses across Sonoma.
+          gutters, and solar for homes and businesses across the North Bay.
         </p>
         <div className="mt-5 w-fit max-w-full rounded-[1.75rem] border border-white/30 bg-white/40 px-5 py-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.12)] backdrop-blur-md sm:rounded-[2rem] sm:px-6 sm:py-4">
           <ul className="flex flex-row flex-nowrap items-center gap-x-3.5 text-white sm:gap-x-8">
@@ -100,18 +100,7 @@ export function HomePage() {
         <HomeServiceSelector onBook={openBook} />
         </div>
       </div>
-      <WinterCleaningFlyer
-        open={flyerOpen}
-        onClose={closeFlyer}
-        onBook={() => {
-          closeFlyer()
-          openBook()
-        }}
-        onEstimate={() => {
-          closeFlyer()
-          openEstimate('residential')
-        }}
-      />
+      <WinterCleaningFlyer open={flyerOpen} onClose={closeFlyer} />
     </div>
   )
 }

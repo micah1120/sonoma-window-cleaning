@@ -1,7 +1,11 @@
 import type { QuoteLinePayload } from '@/lib/quoteSubmission'
 import { siteConfig } from '@/config/site'
 
+const officePhone = '707-790-6968'
 const officeEmail = 'admin@sonomawindowcleaning.com'
+const officeWebsite = 'sonomawindowcleaning.com'
+const workOrderTagline =
+  'Locally owned, over 15 years of experience, and happy to help you.'
 
 export type WorkOrderDocument = {
   name: string
@@ -98,9 +102,9 @@ export function renderWorkOrderHtml(
       cursor: pointer;
     }
     .sheet {
-      width: min(8.5in, calc(100% - 32px));
-      max-width: 100%;
-      margin: 24px auto 40px;
+      width: auto;
+      max-width: 816px;
+      margin: 16px auto 32px;
       background: var(--paper);
       box-shadow: 0 18px 50px rgb(33 34 44 / 0.12);
     }
@@ -114,11 +118,19 @@ export function renderWorkOrderHtml(
       letter-spacing: 0.42em;
       text-indent: 0.42em;
     }
+    .brand-contact {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0;
+      line-height: 1.45;
+    }
     .tagline {
       margin: 8px 0 0;
       color: var(--muted);
       font-size: 12px;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.01em;
     }
     .title-row {
       display: flex;
@@ -247,9 +259,9 @@ export function renderWorkOrderHtml(
     }
     @page { size: letter; margin: 0.45in; }
     @media print {
-      body { background: white; }
+      html, body { max-width: none !important; width: auto !important; background: white; }
       .toolbar { display: none; }
-      .sheet { width: auto; margin: 0; box-shadow: none; }
+      .sheet { width: auto; max-width: none; margin: 0; box-shadow: none; }
       .sheet-inner { padding: 0; }
     }
   </style>
@@ -267,7 +279,8 @@ export function renderWorkOrderHtml(
       <header class="brand">
         <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(siteConfig.name)}" />
         <p class="brand-sub">WINDOW CLEANING</p>
-        <p class="tagline">${escapeHtml(siteConfig.tagline)}</p>
+        <p class="brand-contact">${escapeHtml(officePhone)} · ${escapeHtml(officeEmail)} · ${escapeHtml(officeWebsite)}</p>
+        <p class="tagline">${escapeHtml(workOrderTagline)}</p>
       </header>
       <div class="title-row">
         <h1>WORK ORDER</h1>
@@ -321,6 +334,21 @@ export function renderWorkOrderHtml(
       </footer>
     </div>
   </article>
+  <script>
+    (function () {
+      function fitWorkOrder() {
+        var frame = window.frameElement
+        var width = frame && frame.clientWidth ? frame.clientWidth : window.innerWidth
+        if (!width) return
+        var meta = document.querySelector('meta[name="viewport"]')
+        if (meta) meta.setAttribute('content', 'width=' + width + ', initial-scale=1, viewport-fit=cover')
+        document.documentElement.style.maxWidth = width + 'px'
+        document.body.style.maxWidth = width + 'px'
+      }
+      fitWorkOrder()
+      window.addEventListener('resize', fitWorkOrder)
+    })()
+  </script>
   ${
     toolbar
       ? `<script>

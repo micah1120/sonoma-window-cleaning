@@ -55,19 +55,19 @@ export const defaultEstimateInput: EstimateInput = {
     solar: false,
     'holiday-lights': false,
   },
-  commercialPanes: 5,
+  commercialPanes: 0,
   commercialSide: 'out',
   commercialPostConstruction: false,
-  residentialPanes: 10,
+  residentialPanes: 0,
   residentialInside: false,
   residentialWaterStain: false,
   residentialWaterStainPanes: 0,
   residentialPostConstruction: false,
-  gutterLinearFeet: 120,
+  gutterLinearFeet: 0,
   gutterWhitening: false,
-  gutterGuardLinearFeet: 120,
-  solarPanels: 12,
-  holidayLightingLinearFeet: 100,
+  gutterGuardLinearFeet: 0,
+  solarPanels: 0,
+  holidayLightingLinearFeet: 0,
   screenCounts: emptyScreenRepairCounts(),
   serviceFrequency: null,
 }
@@ -129,8 +129,8 @@ export const HOLIDAY_LIGHT_MIN_FEET = 50
 export const HOLIDAY_LIGHT_PER_FOOT = 12
 
 export const RESIDENTIAL_MIN_PANES = 10
-export const RESIDENTIAL_OUTSIDE_PER_PANE = 15
-export const RESIDENTIAL_INSIDE_PER_PANE = 10
+export const RESIDENTIAL_OUTSIDE_PER_PANE = 12
+export const RESIDENTIAL_INSIDE_PER_PANE = 8
 export const RESIDENTIAL_WATER_STAIN_PER_PANE = 10
 /** Post-construction add-on: +50% of residential window total (outside + inside). */
 export const RESIDENTIAL_POST_CONSTRUCTION_RATE = 0.5
@@ -204,7 +204,7 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
   const lines: EstimateLine[] = []
 
   if (input.services.commercial) {
-    const panes = Math.max(COMMERCIAL_MIN_PANES, input.commercialPanes)
+    const panes = Math.max(0, input.commercialPanes)
     const outside = panes * COMMERCIAL_PER_PANE
     lines.push({
       id: 'commercial',
@@ -235,18 +235,14 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
   }
 
   if (input.services.residential) {
-    const panes = Math.max(RESIDENTIAL_MIN_PANES, input.residentialPanes)
+    const panes = Math.max(0, input.residentialPanes)
     const outside = panes * RESIDENTIAL_OUTSIDE_PER_PANE
     lines.push({
       id: 'residential',
       label: `Residential windows (outside, ${panes} panes)`,
       amount: outside,
       amountHigh: outside,
-      note:
-        panes === RESIDENTIAL_MIN_PANES &&
-        input.residentialPanes < RESIDENTIAL_MIN_PANES
-          ? `$${RESIDENTIAL_OUTSIDE_PER_PANE}/pane · $${RESIDENTIAL_MIN_PANES * RESIDENTIAL_OUTSIDE_PER_PANE} minimum`
-          : `$${RESIDENTIAL_OUTSIDE_PER_PANE}/pane`,
+      note: `$${RESIDENTIAL_OUTSIDE_PER_PANE}/pane`,
     })
     if (input.residentialInside) {
       const inside = panes * RESIDENTIAL_INSIDE_PER_PANE
@@ -308,17 +304,14 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
   }
 
   if (input.services.gutters) {
-    const feet = Math.max(GUTTER_MIN_FEET, input.gutterLinearFeet)
+    const feet = Math.max(0, input.gutterLinearFeet)
     const cleaning = Math.round(feet * GUTTER_PER_FOOT)
     lines.push({
       id: 'gutters',
       label: `Gutter cleaning (${feet} ft)`,
       amount: cleaning,
       amountHigh: cleaning,
-      note:
-        feet === GUTTER_MIN_FEET
-          ? `${GUTTER_MIN_FEET} ft minimum · $${GUTTER_PER_FOOT}/ft`
-          : `$${GUTTER_PER_FOOT}/ft`,
+      note: `$${GUTTER_PER_FOOT}/ft`,
     })
     if (input.gutterWhitening) {
       const whitening = Math.round(feet * GUTTER_WHITENING_PER_FOOT)
@@ -333,50 +326,38 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
   }
 
   if (input.services['gutter-guards']) {
-    const feet = Math.max(GUTTER_GUARD_MIN_FEET, input.gutterGuardLinearFeet)
+    const feet = Math.max(0, input.gutterGuardLinearFeet)
     const install = Math.round(feet * GUTTER_GUARD_PER_FOOT)
     lines.push({
       id: 'gutter-guards',
       label: `Gutter guard install (${feet} ft)`,
       amount: install,
       amountHigh: install,
-      note:
-        feet === GUTTER_GUARD_MIN_FEET
-          ? `${GUTTER_GUARD_MIN_FEET} ft minimum · $${GUTTER_GUARD_PER_FOOT}/ft`
-          : `$${GUTTER_GUARD_PER_FOOT}/ft`,
+      note: `$${GUTTER_GUARD_PER_FOOT}/ft`,
     })
   }
 
   if (input.services.solar) {
-    const panels = Math.max(SOLAR_MIN_PANELS, input.solarPanels)
+    const panels = Math.max(0, input.solarPanels)
     const wash = Math.round(panels * SOLAR_PER_PANEL)
     lines.push({
       id: 'solar',
       label: `Solar panel cleaning (${panels} panels)`,
       amount: wash,
       amountHigh: wash,
-      note:
-        panels === SOLAR_MIN_PANELS
-          ? `${SOLAR_MIN_PANELS} panel minimum · $${SOLAR_PER_PANEL}/panel`
-          : `$${SOLAR_PER_PANEL}/panel`,
+      note: `$${SOLAR_PER_PANEL}/panel`,
     })
   }
 
   if (input.services['holiday-lights']) {
-    const feet = Math.max(
-      HOLIDAY_LIGHT_MIN_FEET,
-      input.holidayLightingLinearFeet,
-    )
+    const feet = Math.max(0, input.holidayLightingLinearFeet)
     const lighting = Math.round(feet * HOLIDAY_LIGHT_PER_FOOT)
     lines.push({
       id: 'holiday-lights-trim',
       label: `Roofline, doors & windows (${feet} ft)`,
       amount: lighting,
       amountHigh: lighting,
-      note:
-        feet === HOLIDAY_LIGHT_MIN_FEET
-          ? `${HOLIDAY_LIGHT_MIN_FEET} ft minimum · $${HOLIDAY_LIGHT_PER_FOOT}/ft · materials & labor`
-          : `$${HOLIDAY_LIGHT_PER_FOOT}/ft · materials & labor`,
+      note: `$${HOLIDAY_LIGHT_PER_FOOT}/ft · materials & labor`,
     })
     lines.push({
       id: 'holiday-lights-landscape',

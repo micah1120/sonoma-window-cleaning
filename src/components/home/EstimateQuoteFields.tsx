@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 
 import {
@@ -22,6 +23,7 @@ import {
   type EstimateInput,
   type ScreenRepairCounts,
   type ServiceFrequency,
+  type ServiceId,
 } from '@/lib/estimatePricing'
 import { oasisCheckbox } from '@/components/home/oasis-ui'
 import { cn } from '@/lib/utils'
@@ -32,12 +34,15 @@ type EstimateQuoteFieldsProps = {
   input: EstimateInput
   onChange: (next: EstimateInput) => void
   variant?: 'overlay' | 'modal'
+  /** When set, only this service's options are shown. */
+  serviceId?: ServiceId
 }
 
 export function EstimateQuoteFields({
   input,
   onChange,
   variant = 'overlay',
+  serviceId,
 }: EstimateQuoteFieldsProps) {
   function setField<K extends keyof EstimateInput>(
     key: K,
@@ -58,6 +63,11 @@ export function EstimateQuoteFields({
 
   const dense = variant === 'overlay'
 
+  function showService(id: ServiceId) {
+    if (serviceId && serviceId !== id) return false
+    return input.services[id]
+  }
+
   return (
     <div
       className={cn(
@@ -66,7 +76,7 @@ export function EstimateQuoteFields({
           : 'mt-6 space-y-4',
       )}
     >
-      {input.services.commercial ? (
+      {showService('commercial') ? (
         <FieldBlock dense={dense}>
           <StepperRow
             dense={dense}
@@ -105,7 +115,7 @@ export function EstimateQuoteFields({
         </FieldBlock>
       ) : null}
 
-      {input.services.residential ? (
+      {showService('residential') ? (
         <FieldBlock dense={dense}>
           <StepperRow
             dense={dense}
@@ -149,7 +159,7 @@ export function EstimateQuoteFields({
         </FieldBlock>
       ) : null}
 
-      {input.services.gutters ? (
+      {showService('gutters') ? (
         <FieldBlock dense={dense}>
           <StepperRow
             dense={dense}
@@ -170,7 +180,7 @@ export function EstimateQuoteFields({
         </FieldBlock>
       ) : null}
 
-      {input.services['gutter-guards'] ? (
+      {showService('gutter-guards') ? (
         <FieldBlock dense={dense}>
           <StepperRow
             dense={dense}
@@ -186,7 +196,7 @@ export function EstimateQuoteFields({
         </FieldBlock>
       ) : null}
 
-      {input.services.solar ? (
+      {showService('solar') ? (
         <FieldBlock dense={dense}>
           <StepperRow
             dense={dense}
@@ -201,7 +211,7 @@ export function EstimateQuoteFields({
         </FieldBlock>
       ) : null}
 
-      {input.services['holiday-lights'] ? (
+      {showService('holiday-lights') ? (
         <FieldBlock dense={dense}>
           <StepperRow
             dense={dense}
@@ -227,7 +237,7 @@ export function EstimateQuoteFields({
         </FieldBlock>
       ) : null}
 
-      {input.services.screens ? (
+      {showService('screens') ? (
         <FieldBlock dense={dense} className={dense ? 'py-2' : ''}>
           <p
             className={cn(
@@ -614,6 +624,13 @@ function StepperRow({
   max?: number
   step?: number
 }) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function commit(next: number) {
+    setDraft(null)
+    onChange(next)
+  }
+
   return (
     <div
       className={cn(
@@ -645,7 +662,7 @@ function StepperRow({
         <StepperButton
           ariaLabel={`Decrease ${label}`}
           disabled={disabled || value <= min}
-          onClick={() => onChange(Math.max(min, value - step))}
+          onClick={() => commit(Math.max(min, value - step))}
         >
           <Minus className="size-3.5" strokeWidth={iconStroke} />
         </StepperButton>
@@ -658,18 +675,22 @@ function StepperRow({
             min={min}
             max={max}
             step={step}
-            value={value}
+            value={draft ?? String(value)}
             onChange={(event) => {
               const raw = event.target.value
               if (raw === '') {
+                setDraft('')
                 onChange(min)
                 return
               }
               const next = Number(raw)
               if (!Number.isFinite(next)) return
-              onChange(clampStepperValue(Math.round(next), min, max))
+              const clamped = clampStepperValue(Math.round(next), min, max)
+              setDraft(String(clamped))
+              onChange(clamped)
             }}
-            className="h-8 w-[5.25rem] rounded-lg border border-[color-mix(in_srgb,var(--oasis-navy)_18%,transparent)] bg-white px-1 text-center font-sans text-sm tabular-nums text-[var(--oasis-navy)] outline-none focus-visible:border-[var(--oasis-navy)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oasis-navy)_18%,transparent)]"
+            onBlur={() => setDraft(null)}
+            className="h-8 w-[5.25rem] rounded-lg border border-[color-mix(in_srgb,var(--oasis-navy)_18%,transparent)] bg-white px-1 text-center font-sans text-base tabular-nums text-[var(--oasis-navy)] outline-none focus-visible:border-[var(--oasis-navy)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--oasis-navy)_18%,transparent)] sm:text-sm"
           />
         ) : (
           <span className="w-12 text-center font-sans text-sm tabular-nums text-[var(--oasis-ink)]">
@@ -679,7 +700,7 @@ function StepperRow({
         <StepperButton
           ariaLabel={`Increase ${label}`}
           disabled={disabled || value >= max}
-          onClick={() => onChange(Math.min(max, value + step))}
+          onClick={() => commit(Math.min(max, value + step))}
         >
           <Plus className="size-3.5" strokeWidth={iconStroke} />
         </StepperButton>

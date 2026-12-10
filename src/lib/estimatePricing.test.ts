@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   COMMERCIAL_INSIDE_PER_PANE,
-  COMMERCIAL_MIN_PANES,
   COMMERCIAL_PER_PANE,
   COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
   RESIDENTIAL_INSIDE_PER_PANE,
-  RESIDENTIAL_MIN_PANES,
   RESIDENTIAL_OUTSIDE_PER_PANE,
   RESIDENTIAL_WATER_STAIN_PER_PANE,
   RESIDENTIAL_POST_CONSTRUCTION_RATE,
@@ -47,8 +45,8 @@ describe('estimate input helpers', () => {
 })
 
 describe('computeEstimate', () => {
-  it('charges commercial panes at $3 with a 5-pane minimum', () => {
-    const atMin = computeEstimate({
+  it('charges commercial panes at $3 for the count entered', () => {
+    const belowMin = computeEstimate({
       ...defaultEstimateInput,
       services: {
         commercial: true,
@@ -61,7 +59,7 @@ describe('computeEstimate', () => {
       },
       commercialPanes: 3,
     })
-    expect(atMin.lines[0]?.amount).toBe(COMMERCIAL_MIN_PANES * COMMERCIAL_PER_PANE)
+    expect(belowMin.lines[0]?.amount).toBe(3 * COMMERCIAL_PER_PANE)
 
     const above = computeEstimate({
       ...defaultEstimateInput,
@@ -160,9 +158,7 @@ describe('computeEstimate', () => {
       },
       residentialPanes: 5,
     })
-    expect(result.lines[0]?.amount).toBe(
-      RESIDENTIAL_MIN_PANES * RESIDENTIAL_OUTSIDE_PER_PANE,
-    )
+    expect(result.lines[0]?.amount).toBe(5 * RESIDENTIAL_OUTSIDE_PER_PANE)
 
     const atMin = computeEstimate({
       ...defaultEstimateInput,
@@ -177,7 +173,7 @@ describe('computeEstimate', () => {
       },
       residentialPanes: 10,
     })
-    expect(atMin.lines[0]?.amount).toBe(150)
+    expect(atMin.lines[0]?.amount).toBe(10 * RESIDENTIAL_OUTSIDE_PER_PANE)
 
     const multiPane = computeEstimate({
       ...defaultEstimateInput,
@@ -228,7 +224,10 @@ describe('computeEstimate', () => {
       residentialPanes: 10,
       residentialPostConstruction: true,
     })
-    expect(outsideOnly.total).toBe(150 + Math.round(150 * RESIDENTIAL_POST_CONSTRUCTION_RATE))
+    expect(outsideOnly.total).toBe(
+      10 * RESIDENTIAL_OUTSIDE_PER_PANE +
+        Math.round(10 * RESIDENTIAL_OUTSIDE_PER_PANE * RESIDENTIAL_POST_CONSTRUCTION_RATE),
+    )
 
     const withInside = computeEstimate({
       ...defaultEstimateInput,
@@ -245,7 +244,8 @@ describe('computeEstimate', () => {
       residentialInside: true,
       residentialPostConstruction: true,
     })
-    const windowTotal = 150 + 10 * RESIDENTIAL_INSIDE_PER_PANE
+    const windowTotal =
+      10 * RESIDENTIAL_OUTSIDE_PER_PANE + 10 * RESIDENTIAL_INSIDE_PER_PANE
     expect(withInside.total).toBe(
       windowTotal + Math.round(windowTotal * RESIDENTIAL_POST_CONSTRUCTION_RATE),
     )
@@ -271,8 +271,7 @@ describe('computeEstimate', () => {
       3 * RESIDENTIAL_WATER_STAIN_PER_PANE,
     )
     expect(result.total).toBe(
-      RESIDENTIAL_MIN_PANES * RESIDENTIAL_OUTSIDE_PER_PANE +
-        3 * RESIDENTIAL_WATER_STAIN_PER_PANE,
+      4 * RESIDENTIAL_OUTSIDE_PER_PANE + 3 * RESIDENTIAL_WATER_STAIN_PER_PANE,
     )
   })
 
@@ -296,7 +295,7 @@ describe('computeEstimate', () => {
     expect(next.residentialInside).toBe(false)
   })
 
-  it('quotes gutters by linear feet with a minimum', () => {
+  it('quotes gutters by the linear feet entered', () => {
     const atMin = computeEstimate({
       ...defaultEstimateInput,
       services: {
@@ -310,7 +309,7 @@ describe('computeEstimate', () => {
       },
       gutterLinearFeet: 60,
     })
-    expect(atMin.total).toBe(100 * 1.5)
+    expect(atMin.total).toBe(60 * 1.5)
 
     const above = computeEstimate({
       ...defaultEstimateInput,
@@ -328,7 +327,7 @@ describe('computeEstimate', () => {
     expect(above.total).toBe(210)
   })
 
-  it('quotes gutter guards by linear feet with a minimum', () => {
+  it('quotes gutter guards by the linear feet entered', () => {
     const atMin = computeEstimate({
       ...defaultEstimateInput,
       services: {
@@ -342,7 +341,7 @@ describe('computeEstimate', () => {
       },
       gutterGuardLinearFeet: 40,
     })
-    expect(atMin.total).toBe(100 * 9)
+    expect(atMin.total).toBe(40 * 9)
 
     const above = computeEstimate({
       ...defaultEstimateInput,
@@ -360,7 +359,7 @@ describe('computeEstimate', () => {
     expect(above.total).toBe(150 * 9)
   })
 
-  it('quotes solar panels with a minimum', () => {
+  it('quotes solar panels by the count entered', () => {
     const atMin = computeEstimate({
       ...defaultEstimateInput,
       services: {
@@ -374,7 +373,7 @@ describe('computeEstimate', () => {
       },
       solarPanels: 3,
     })
-    expect(atMin.total).toBe(8 * 12)
+    expect(atMin.total).toBe(3 * 12)
 
     const above = computeEstimate({
       ...defaultEstimateInput,
@@ -392,7 +391,7 @@ describe('computeEstimate', () => {
     expect(above.total).toBe(20 * 12)
   })
 
-  it('quotes holiday lighting trim at $12 per foot with a minimum', () => {
+  it('quotes holiday lighting trim at $12 per foot entered', () => {
     const atMin = computeEstimate({
       ...defaultEstimateInput,
       services: {
@@ -406,7 +405,7 @@ describe('computeEstimate', () => {
       },
       holidayLightingLinearFeet: 20,
     })
-    expect(atMin.total).toBe(50 * 12)
+    expect(atMin.total).toBe(20 * 12)
 
     const above = computeEstimate({
       ...defaultEstimateInput,
@@ -508,7 +507,7 @@ describe('computeEstimate', () => {
       residentialPanes: 10,
       serviceFrequency: 'monthly',
     })
-    expect(residential.total).toBe(150)
+    expect(residential.total).toBe(10 * RESIDENTIAL_OUTSIDE_PER_PANE)
   })
 
   it('sums screen repair tiers by size', () => {

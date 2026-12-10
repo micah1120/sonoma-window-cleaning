@@ -50,15 +50,11 @@ const roofFadeDown: CSSProperties = {
 type WinterCleaningFlyerProps = {
   open: boolean
   onClose: () => void
-  onBook: () => void
-  onEstimate: () => void
 }
 
 export function WinterCleaningFlyer({
   open,
   onClose,
-  onBook,
-  onEstimate,
 }: WinterCleaningFlyerProps) {
   useEffect(() => {
     if (!open) return
@@ -86,15 +82,26 @@ export function WinterCleaningFlyer({
           onClick={onClose}
         />
         <div className="relative z-10 w-full max-w-[800px]">
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-full bg-white text-[var(--oasis-navy)] shadow-md sm:size-9"
-            aria-label="Close"
-          >
-            <X className="size-5" strokeWidth={1.5} />
-          </button>
-          <article className="relative overflow-hidden bg-white text-[var(--oasis-navy)] shadow-[0_28px_80px_rgba(20,20,24,0.28)]">
+          <article className="relative overflow-hidden rounded-[1.5rem] bg-white text-[var(--oasis-navy)] shadow-[0_28px_80px_rgba(20,20,24,0.28)]">
+            <div className="flex min-h-[4.75rem] items-stretch">
+              <div className="flex min-w-0 flex-1 flex-col justify-center bg-[var(--oasis-surface)] px-4 py-2 sm:px-5">
+                <p className="flex items-center gap-2 font-sans text-xs font-semibold uppercase tracking-[0.16em] sm:text-[13px]">
+                  <ShieldCheck className="size-4 shrink-0" strokeWidth={1.6} aria-hidden />
+                  7-day rain guarantee
+                </p>
+                <p className="mt-0.5 font-sans text-xs leading-snug text-[var(--oasis-navy-muted)] sm:text-sm">
+                  If rain affects any windows we cleaned, we come back and touch them up.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex w-[4.75rem] shrink-0 items-center justify-center bg-[var(--oasis-navy)] text-white"
+                aria-label="Close"
+              >
+                <X className="size-6" strokeWidth={1.75} />
+              </button>
+            </div>
             <div className="relative h-52 sm:h-64 md:h-72">
               <img
                 src="/images/winter-roof-bright.jpg"
@@ -141,7 +148,7 @@ export function WinterCleaningFlyer({
                 ))}
               </ul>
 
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
                 {shelter.map(({ title, body, Icon }) => (
                   <li key={title} className="flex items-start gap-2.5">
                     <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--oasis-fill-idle)] text-[var(--oasis-navy)]">
@@ -158,33 +165,6 @@ export function WinterCleaningFlyer({
                   </li>
                 ))}
               </ul>
-
-              <div className="mt-4 bg-[var(--oasis-surface)] px-3 py-3 sm:px-4">
-                <p className="flex items-center gap-2 font-sans text-xs font-semibold uppercase tracking-[0.16em] sm:text-[13px]">
-                  <ShieldCheck className="size-4 shrink-0" strokeWidth={1.6} aria-hidden />
-                  7-day rain guarantee
-                </p>
-                <p className="mt-1.5 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
-                  If rain affects any windows we cleaned, we come back and touch them up.
-                </p>
-              </div>
-
-              <div className="mt-4 flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={onBook}
-                  className="bg-[var(--oasis-navy)] px-4 py-2.5 font-sans text-sm font-semibold text-white sm:px-5"
-                >
-                  Book a cleaning
-                </button>
-                <button
-                  type="button"
-                  onClick={onEstimate}
-                  className="border border-[var(--oasis-navy)] bg-white px-4 py-2.5 font-sans text-sm font-semibold text-[var(--oasis-navy)] sm:px-5"
-                >
-                  Get an estimate
-                </button>
-              </div>
             </div>
           </article>
         </div>

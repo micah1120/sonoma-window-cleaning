@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 import { oasisBackdropScrim } from '@/components/home/oasis-ui'
@@ -22,16 +22,29 @@ export function WireModal({
   className,
   bare = false,
 }: WireModalProps) {
+  const overlayRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    overlayRef.current?.scrollTo(0, 0)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [open])
+
   if (!open) return null
 
   return (
     <div
-      className="fixed inset-0 z-[65] overflow-y-auto overscroll-contain"
+      ref={overlayRef}
+      className="fixed inset-0 z-[65] overflow-y-auto overscroll-contain [overflow-anchor:none]"
       role="dialog"
       aria-modal
       aria-labelledby={bare ? undefined : 'wire-modal-title'}
     >
-      <div className="relative flex min-h-full items-center justify-center p-4 pt-8 pb-[calc(75px+1.25rem)] sm:p-6 lg:pb-6">
+      <div className="relative flex min-h-full items-start justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(5.75rem,calc(75px+env(safe-area-inset-bottom)))] sm:p-6 lg:pb-6">
       <button
         type="button"
         className={cn('absolute inset-0 bg-black/55', oasisBackdropScrim)}
@@ -42,8 +55,8 @@ export function WireModal({
         className={cn(
           'relative z-10 text-[#1c1c1a]',
           bare
-            ? 'w-full max-w-[min(100%,32rem)] lg:max-w-[min(100%,56rem)]'
-            : 'w-full max-w-md border border-black/10 bg-white p-8 shadow-[0_24px_60px_rgba(28,28,26,0.12)]',
+            ? 'w-full max-w-[min(100%,32rem)] lg:my-auto lg:max-w-[min(100%,56rem)]'
+            : 'w-full max-w-md border border-black/10 bg-white p-8 shadow-[0_24px_60px_rgba(28,28,26,0.12)] lg:my-auto',
           className,
         )}
       >
