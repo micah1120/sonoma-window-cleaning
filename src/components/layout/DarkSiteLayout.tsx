@@ -12,6 +12,7 @@ export function DarkSiteLayout() {
   const [quoteService, setQuoteService] = useState<ServiceId | null>(null)
   const [quoteKey, setQuoteKey] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [winterFlyerOpen, setWinterFlyerOpen] = useState(false)
   const location = useLocation()
 
   const openEstimate = useCallback((next?: ServiceId) => {
@@ -24,8 +25,12 @@ export function DarkSiteLayout() {
     window.open(siteConfig.bookingUrl, '_blank', 'noopener,noreferrer')
   }, [])
 
+  const openWinterFlyer = useCallback(() => setWinterFlyerOpen(true), [])
+  const closeWinterFlyer = useCallback(() => setWinterFlyerOpen(false), [])
+
   useEffect(() => {
     setMenuOpen(false)
+    setWinterFlyerOpen(false)
   }, [location.pathname])
 
   return (
@@ -34,6 +39,7 @@ export function DarkSiteLayout() {
         <SiteHeader
           onBook={openBook}
           onQuote={() => openEstimate()}
+          onOpenWinterFlyer={openWinterFlyer}
           menuOpen={menuOpen}
           onMenuOpenChange={setMenuOpen}
         />
@@ -41,7 +47,15 @@ export function DarkSiteLayout() {
           key={location.pathname}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <Outlet context={{ openEstimate, openBook }} />
+          <Outlet
+            context={{
+              openEstimate,
+              openBook,
+              winterFlyerOpen,
+              openWinterFlyer,
+              closeWinterFlyer,
+            }}
+          />
         </div>
       </div>
 

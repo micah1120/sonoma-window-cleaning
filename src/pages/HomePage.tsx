@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { Calendar, CircleDollarSign, Van } from 'lucide-react'
 
@@ -22,18 +22,9 @@ const heroTrustPoints = [
 ] as const
 
 export function HomePage() {
-  const { openBook } = useOutletContext<SiteOutletContext>()
+  const { openBook, winterFlyerOpen, closeWinterFlyer } =
+    useOutletContext<SiteOutletContext>()
   const [revealed, setRevealed] = useState(prefersReducedMotion)
-  const [flyerOpen, setFlyerOpen] = useState(false)
-
-  useEffect(() => {
-    if (!revealed) return
-    setFlyerOpen(true)
-  }, [revealed])
-
-  function closeFlyer() {
-    setFlyerOpen(false)
-  }
 
   return (
     <div className="relative h-full min-h-0 overflow-hidden bg-white">
@@ -100,7 +91,7 @@ export function HomePage() {
         <HomeServiceSelector onBook={openBook} />
         </div>
       </div>
-      <WinterCleaningFlyer open={flyerOpen} onClose={closeFlyer} />
+      <WinterCleaningFlyer open={winterFlyerOpen} onClose={closeWinterFlyer} />
     </div>
   )
 }

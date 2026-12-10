@@ -1,12 +1,14 @@
 import { useCallback, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
+import { RainGuaranteeBanner } from '@/components/home/RainGuaranteeBanner'
 import { SiteNavIconStrip } from '@/components/home/SiteNavIconStrip'
 import { cn } from '@/lib/utils'
 
 type SiteHeaderProps = {
   onBook: () => void
   onQuote: () => void
+  onOpenWinterFlyer: () => void
   menuOpen: boolean
   onMenuOpenChange: (open: boolean) => void
 }
@@ -14,6 +16,7 @@ type SiteHeaderProps = {
 export function SiteHeader({
   onBook,
   onQuote,
+  onOpenWinterFlyer,
   menuOpen: open,
   onMenuOpenChange: setOpen,
 }: SiteHeaderProps) {
@@ -38,6 +41,12 @@ export function SiteHeader({
         floatingNav && 'pointer-events-none lg:right-0 lg:left-auto lg:w-auto',
       )}
     >
+      {location.pathname === '/' ? (
+        <RainGuaranteeBanner
+          onReadMore={onOpenWinterFlyer}
+          className="pointer-events-auto flex h-auto w-full max-w-none px-4 py-3 lg:hidden"
+        />
+      ) : null}
       <div
         className={cn(
           'hidden lg:flex',
@@ -49,7 +58,14 @@ export function SiteHeader({
               ),
         )}
       >
-        <div className="relative pointer-events-auto">
+        <div className="pointer-events-auto flex items-start">
+          {location.pathname === '/' ? (
+            <RainGuaranteeBanner
+              onReadMore={onOpenWinterFlyer}
+              className={open ? 'pointer-events-none opacity-0' : undefined}
+            />
+          ) : null}
+          <div className="relative">
           <button
             type="button"
             className="relative z-20 flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center bg-[var(--oasis-navy)]"
@@ -95,6 +111,7 @@ export function SiteHeader({
               onBook={onBook}
               onQuote={onQuote}
             />
+          </div>
           </div>
         </div>
       </div>
