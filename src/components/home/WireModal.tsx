@@ -45,9 +45,13 @@ export function WireModal({
       aria-labelledby={bare ? undefined : 'wire-modal-title'}
     >
       <div className="relative flex min-h-full items-start justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(5.75rem,calc(75px+env(safe-area-inset-bottom)))] sm:p-6 lg:pb-6">
+      <div
+        className={cn('absolute inset-0 bg-black/55 lg:hidden', oasisBackdropScrim)}
+        aria-hidden
+      />
       <button
         type="button"
-        className={cn('absolute inset-0 bg-black/55', oasisBackdropScrim)}
+        className={cn('absolute inset-0 hidden bg-black/55 lg:block', oasisBackdropScrim)}
         aria-label="Close dialog"
         onClick={onClose}
       />

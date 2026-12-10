@@ -9,6 +9,7 @@ type SiteHeaderProps = {
   onBook: () => void
   onQuote: () => void
   onOpenWinterFlyer: () => void
+  rainBannerHidden?: boolean
   menuOpen: boolean
   onMenuOpenChange: (open: boolean) => void
 }
@@ -17,6 +18,7 @@ export function SiteHeader({
   onBook,
   onQuote,
   onOpenWinterFlyer,
+  rainBannerHidden = false,
   menuOpen: open,
   onMenuOpenChange: setOpen,
 }: SiteHeaderProps) {
@@ -41,7 +43,7 @@ export function SiteHeader({
         floatingNav && 'pointer-events-none lg:right-0 lg:left-auto lg:w-auto',
       )}
     >
-      {location.pathname === '/' ? (
+      {location.pathname === '/' && !rainBannerHidden ? (
         <RainGuaranteeBanner
           onReadMore={onOpenWinterFlyer}
           className="pointer-events-auto flex h-auto w-full max-w-none px-4 py-3 lg:hidden"
@@ -59,7 +61,7 @@ export function SiteHeader({
         )}
       >
         <div className="pointer-events-auto flex items-start">
-          {location.pathname === '/' ? (
+          {location.pathname === '/' && !rainBannerHidden ? (
             <RainGuaranteeBanner
               onReadMore={onOpenWinterFlyer}
               className={open ? 'pointer-events-none opacity-0' : undefined}

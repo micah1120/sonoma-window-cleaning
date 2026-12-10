@@ -12,6 +12,7 @@ export function DarkSiteLayout() {
   const [quoteService, setQuoteService] = useState<ServiceId | null>(null)
   const [quoteKey, setQuoteKey] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false)
   const [winterFlyerOpen, setWinterFlyerOpen] = useState(false)
   const location = useLocation()
 
@@ -40,6 +41,7 @@ export function DarkSiteLayout() {
           onBook={openBook}
           onQuote={() => openEstimate()}
           onOpenWinterFlyer={openWinterFlyer}
+          rainBannerHidden={estimateOpen || servicesMenuOpen}
           menuOpen={menuOpen}
           onMenuOpenChange={setMenuOpen}
         />
@@ -62,6 +64,7 @@ export function DarkSiteLayout() {
       <BottomIconNav
         onEstimate={() => openEstimate()}
         onBook={openBook}
+        onServicesOpenChange={setServicesMenuOpen}
       />
 
       <WireModal

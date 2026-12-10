@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, SolarPanel } from 'lucide-react'
+import { CalendarDays, LayoutGrid, SolarPanel, Square } from 'lucide-react'
 
 import { EstimateQuoteFields } from '@/components/home/EstimateQuoteFields'
 import { QuoteCustomerStep } from '@/components/home/QuoteCustomerStep'
@@ -244,13 +244,15 @@ export function ServiceQuoteApp({
       {step.kind === 'mode' ? (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <button type="button" className={choiceClass} onClick={() => chooseMode('single')}>
-            <span className="block font-sans text-base font-semibold">One service</span>
+            <Square className="size-7" strokeWidth={1.5} aria-hidden />
+            <span className="mt-3 block font-sans text-base font-semibold">One service</span>
             <span className="mt-1 block font-sans text-sm text-current/70">
               Pick a service and set its details.
             </span>
           </button>
           <button type="button" className={choiceClass} onClick={() => chooseMode('multi')}>
-            <span className="block font-sans text-base font-semibold">More than one</span>
+            <LayoutGrid className="size-7" strokeWidth={1.5} aria-hidden />
+            <span className="mt-3 block font-sans text-base font-semibold">More than one</span>
             <span className="mt-1 block font-sans text-sm text-current/70">
               Choose several, then set each one in turn.
             </span>

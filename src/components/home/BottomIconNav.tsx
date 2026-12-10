@@ -4,6 +4,7 @@ import {
   Undo2,
   Calculator,
   CalendarCheck,
+  ChevronDown,
   Layers,
   SolarPanel,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ import { cn } from '@/lib/utils'
 type BottomIconNavProps = {
   onEstimate: () => void
   onBook: () => void
+  onServicesOpenChange?: (open: boolean) => void
 }
 
 const iconStroke = 1.25
@@ -25,13 +27,23 @@ const iconStroke = 1.25
 export function BottomIconNav({
   onEstimate,
   onBook,
+  onServicesOpenChange,
 }: BottomIconNavProps) {
   const location = useLocation()
   const [servicesOpen, setServicesOpen] = useState(false)
   const [caretLeft, setCaretLeft] = useState<number | null>(null)
+  const [showScrollHint, setShowScrollHint] = useState(false)
   const servicesRef = useRef<HTMLDivElement>(null)
   const servicesButtonRef = useRef<HTMLButtonElement>(null)
   const servicesMenuRef = useRef<HTMLDivElement>(null)
+  const servicesScrollRef = useRef<HTMLDivElement>(null)
+
+  const updateScrollHint = useCallback(() => {
+    const node = servicesScrollRef.current
+    if (!node) return
+    const remaining = node.scrollHeight - node.scrollTop - node.clientHeight
+    setShowScrollHint(remaining > 16)
+  }, [])
 
   const updateCaretPosition = useCallback(() => {
     const button = servicesButtonRef.current
@@ -45,14 +57,26 @@ export function BottomIconNav({
   }, [])
 
   useEffect(() => {
+    onServicesOpenChange?.(servicesOpen)
+  }, [servicesOpen, onServicesOpenChange])
+
+  useEffect(() => {
     if (!servicesOpen) return
-    const frame = requestAnimationFrame(updateCaretPosition)
+    const frame = requestAnimationFrame(() => {
+      updateCaretPosition()
+      updateScrollHint()
+    })
     window.addEventListener('resize', updateCaretPosition)
+    window.addEventListener('resize', updateScrollHint)
+    const node = servicesScrollRef.current
+    node?.addEventListener('scroll', updateScrollHint, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', updateCaretPosition)
+      window.removeEventListener('resize', updateScrollHint)
+      node?.removeEventListener('scroll', updateScrollHint)
     }
-  }, [servicesOpen, updateCaretPosition])
+  }, [servicesOpen, updateCaretPosition, updateScrollHint])
 
   useEffect(() => {
     if (!servicesOpen) return
@@ -111,7 +135,10 @@ export function BottomIconNav({
               }}
               role="menu"
             >
-              <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5">
+              <div
+                ref={servicesScrollRef}
+                className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5"
+              >
               <h2 className="mb-4 px-1 font-sans text-[10px] font-medium uppercase tracking-[0.32em] text-black/40">
                 Services
               </h2>
@@ -158,6 +185,19 @@ export function BottomIconNav({
                 ))}
               </ul>
               </div>
+              {showScrollHint ? (
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center bg-gradient-to-t from-white from-25% to-transparent pt-10 pb-1"
+                  aria-hidden
+                >
+                  <span className="flex size-8 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(28,28,26,0.18)]">
+                    <ChevronDown
+                      className="size-5 animate-oasis-scroll-cue-bob text-[var(--oasis-navy)]"
+                      strokeWidth={2.25}
+                    />
+                  </span>
+                </div>
+              ) : null}
               <div
                 className="absolute -bottom-[7px] h-3.5 w-3.5 -translate-x-1/2 rotate-45 rounded-[3px] border border-black/[0.08] border-t-0 border-l-0 bg-white"
                 style={{ left: caretLeft ?? '50%' }}
