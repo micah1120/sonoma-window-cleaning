@@ -9,8 +9,6 @@ import type { SiteOutletContext } from '@/components/layout/site-outlet-context'
 import { siteConfig } from '@/config/site'
 import { cn } from '@/lib/utils'
 
-const winterFlyerKey = 'sonoma-winter-flyer'
-
 function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
@@ -30,12 +28,10 @@ export function HomePage() {
 
   useEffect(() => {
     if (!revealed) return
-    if (sessionStorage.getItem(winterFlyerKey) === 'dismissed') return
     setFlyerOpen(true)
   }, [revealed])
 
   function closeFlyer() {
-    sessionStorage.setItem(winterFlyerKey, 'dismissed')
     setFlyerOpen(false)
   }
 
