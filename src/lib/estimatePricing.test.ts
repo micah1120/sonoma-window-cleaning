@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  COMMERCIAL_IN_MULTIPLIER,
+  COMMERCIAL_INSIDE_PER_PANE,
   COMMERCIAL_MIN_PANES,
   COMMERCIAL_PER_PANE,
   COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
@@ -96,12 +96,8 @@ describe('computeEstimate', () => {
     })
     const outside = 10 * COMMERCIAL_PER_PANE
     expect(result.lines[0]?.amount).toBe(outside)
-    expect(result.lines[1]?.amount).toBe(
-      Math.round(outside * COMMERCIAL_IN_MULTIPLIER),
-    )
-    expect(result.total).toBe(
-      outside + Math.round(outside * COMMERCIAL_IN_MULTIPLIER),
-    )
+    expect(result.lines[1]?.amount).toBe(10 * COMMERCIAL_INSIDE_PER_PANE)
+    expect(result.total).toBe(outside + 10 * COMMERCIAL_INSIDE_PER_PANE)
   })
 
   it('adds post construction cleaning at outside rate plus 50%', () => {
@@ -121,7 +117,7 @@ describe('computeEstimate', () => {
       commercialPostConstruction: true,
     })
     const outside = 10 * COMMERCIAL_PER_PANE
-    const inside = Math.round(outside * COMMERCIAL_IN_MULTIPLIER)
+    const inside = 10 * COMMERCIAL_INSIDE_PER_PANE
     const postConstruction = Math.round(
       outside * COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
     )
@@ -249,7 +245,7 @@ describe('computeEstimate', () => {
       residentialInside: true,
       residentialPostConstruction: true,
     })
-    const windowTotal = 150 + 100
+    const windowTotal = 150 + 10 * RESIDENTIAL_INSIDE_PER_PANE
     expect(withInside.total).toBe(
       windowTotal + Math.round(windowTotal * RESIDENTIAL_POST_CONSTRUCTION_RATE),
     )

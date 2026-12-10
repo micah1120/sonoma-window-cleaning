@@ -8,15 +8,17 @@ import {
   type EstimateInput,
   type EstimateResult,
 } from '@/lib/estimatePricing'
-import { parseQuoteCustomer, type QuoteCustomer } from '@/lib/quoteSubmission'
+import { parseQuoteCustomer, quoteFieldMessage, type QuoteCustomer } from '@/lib/quoteSubmission'
 import { renderWorkOrderHtml } from '@/lib/workOrder'
 import { cn } from '@/lib/utils'
 
 const emptyCustomer: QuoteCustomer = {
   name: '',
+  businessName: '',
   phone: '',
   email: '',
   serviceArea: '',
+  address: '',
   comments: '',
 }
 
@@ -34,6 +36,13 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
   const [reference, setReference] = useState<string>()
   const [sending, setSending] = useState(false)
   const [preview, setPreview] = useState<string>()
+  const [touched, setTouched] = useState({
+    name: false,
+    phone: false,
+    email: false,
+    serviceArea: false,
+  })
+  const [showFieldErrors, setShowFieldErrors] = useState(false)
   const previewFrame = useRef<HTMLIFrameElement>(null)
 
   const service = siteConfig.services.find((item) => input.services[item.id])
@@ -43,18 +52,30 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
     setCustomer((current) => ({ ...current, [key]: value }))
   }
 
-  function printWorkOrder() {
+  function fieldError(field: 'name' | 'phone' | 'email' | 'serviceArea') {
+    if (!showFieldErrors && !touched[field]) return ''
+    return quoteFieldMessage(customer, field)
+  }
+
+  function readyCustomer() {
+    setShowFieldErrors(true)
     const parsed = parseQuoteCustomer(customer)
     if (!parsed.success || !service) {
-      setError(parsed.success ? 'Choose a service first.' : parsed.error.issues[0]?.message ?? 'Check the contact details.')
-      return
+      setError(parsed.success ? 'Choose a service first.' : '')
+      return null
     }
     setError('')
+    return parsed.data
+  }
+
+  function printWorkOrder() {
+    const parsed = readyCustomer()
+    if (!parsed || !service) return
     const logoUrl = new URL(siteConfig.logo, window.location.origin).href
     setPreview(
       renderWorkOrderHtml(
         {
-          ...parsed.data,
+          ...parsed,
           serviceLabel: service.title,
           quoteDisplay,
           lines: result.lines.map((line) => ({
@@ -76,11 +97,8 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
   }
 
   async function submit() {
-    const parsed = parseQuoteCustomer(customer)
-    if (!parsed.success || !service) {
-      setError(parsed.success ? 'Choose a service first.' : parsed.error.issues[0]?.message ?? 'Check the contact details.')
-      return
-    }
+    const parsed = readyCustomer()
+    if (!parsed || !service) return
 
     setSending(true)
     setError('')
@@ -90,7 +108,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...parsed.data,
+          ...parsed,
           serviceId: service.id,
           serviceLabel: service.title,
           quoteTotal: result.total,
@@ -111,7 +129,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
         return
       }
       setReference(body.id)
-      setNotice(body.message ?? 'Work order sent.')
+      setNotice(body.message ?? 'Work order sent to admin@sonomawindowcleaning.com.')
     } catch {
       setError('The work order could not be sent. You can still print or save it.')
     } finally {
@@ -134,18 +152,61 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
         </button>
       </div>
       <p className="mt-2 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
-        {service?.title} · {quoteDisplay}. Save the quote, or open a work order to print or save as a PDF.
+        {service?.title} · {quoteDisplay}. Download a copy, or submit the work order PDF to admin@sonomawindowcleaning.com.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Field label="Name" value={customer.name} onChange={(value) => setField('name', value)} />
-        <Field label="Phone" value={customer.phone} onChange={(value) => setField('phone', value)} type="tel" />
-        <Field label="Email" value={customer.email} onChange={(value) => setField('email', value)} type="email" />
+        <Field
+          label="Name"
+          required
+          value={customer.name}
+          onChange={(value) => setField('name', value)}
+          onBlur={() => setTouched((current) => ({ ...current, name: true }))}
+          autoComplete="name"
+          error={fieldError('name')}
+        />
+        <Field
+          label="Business name"
+          value={customer.businessName}
+          onChange={(value) => setField('businessName', value)}
+          placeholder="Optional"
+          autoComplete="organization"
+        />
+        <Field
+          label="Phone"
+          required
+          value={customer.phone}
+          onChange={(value) => setField('phone', value)}
+          onBlur={() => setTouched((current) => ({ ...current, phone: true }))}
+          type="tel"
+          autoComplete="tel"
+          error={fieldError('phone')}
+        />
+        <Field
+          label="Email"
+          required
+          value={customer.email}
+          onChange={(value) => setField('email', value)}
+          onBlur={() => setTouched((current) => ({ ...current, email: true }))}
+          type="email"
+          autoComplete="email"
+          error={fieldError('email')}
+        />
         <Field
           label="Service area"
+          required
           value={customer.serviceArea}
           onChange={(value) => setField('serviceArea', value)}
+          onBlur={() => setTouched((current) => ({ ...current, serviceArea: true }))}
           placeholder="City or neighborhood"
+          error={fieldError('serviceArea')}
+        />
+        <Field
+          label="Address"
+          value={customer.address}
+          onChange={(value) => setField('address', value)}
+          placeholder="Street address, optional"
+          autoComplete="street-address"
         />
       </div>
       <label className="mt-3 block">
@@ -173,7 +234,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
 
       {preview
         ? createPortal(
-            <div className="fixed inset-0 z-[80] flex max-w-full flex-col overflow-hidden bg-[#f4f5f8]">
+            <div className="fixed inset-0 z-[120] flex max-w-full flex-col overflow-hidden bg-[#f4f5f8]">
               <div className="flex w-full shrink-0 items-center justify-end gap-2 bg-[#21222c] px-4 py-3">
                 <button
                   type="button"
@@ -207,7 +268,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
           onClick={printWorkOrder}
           className="rounded-full border border-[var(--oasis-navy)] px-5 py-3 font-sans text-sm font-semibold text-[var(--oasis-navy)]"
         >
-          Work order PDF
+          Download work order
         </button>
         <button
           type="button"
@@ -218,7 +279,7 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
             sending && 'opacity-60',
           )}
         >
-          {sending ? 'Saving…' : 'Save quote'}
+          {sending ? 'Submitting…' : 'Submit work order'}
         </button>
       </div>
     </div>
@@ -229,27 +290,50 @@ function Field({
   label,
   value,
   onChange,
+  onBlur,
   type = 'text',
   placeholder,
+  autoComplete,
+  required = false,
+  error,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
+  onBlur?: () => void
   type?: string
   placeholder?: string
+  autoComplete?: string
+  required?: boolean
+  error?: string
 }) {
   return (
     <label className="block">
       <span className="font-sans text-[11px] uppercase tracking-[0.18em] text-[var(--oasis-navy-muted)]">
         {label}
+        {required ? (
+          <span className="ml-2 text-[10px] tracking-[0.14em] text-[var(--oasis-navy)]">
+            Required
+          </span>
+        ) : null}
       </span>
       <input
         type={type}
+        required={required}
         value={value}
         placeholder={placeholder}
+        autoComplete={autoComplete}
+        aria-invalid={error ? true : undefined}
+        onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 w-full rounded-xl border border-[color-mix(in_srgb,var(--oasis-navy)_16%,transparent)] px-3 py-2 font-sans text-sm text-[var(--oasis-ink)] outline-none focus-visible:border-[var(--oasis-navy)]"
+        className={cn(
+          'mt-1 w-full rounded-xl border px-3 py-2 font-sans text-sm text-[var(--oasis-ink)] outline-none focus-visible:border-[var(--oasis-navy)]',
+          error
+            ? 'border-red-700'
+            : 'border-[color-mix(in_srgb,var(--oasis-navy)_16%,transparent)]',
+        )}
       />
+      {error ? <span className="mt-1 block font-sans text-xs text-red-700">{error}</span> : null}
     </label>
   )
 }

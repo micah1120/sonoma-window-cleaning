@@ -137,8 +137,8 @@ export const RESIDENTIAL_POST_CONSTRUCTION_RATE = 0.5
 
 export const COMMERCIAL_MIN_PANES = 5
 export const COMMERCIAL_PER_PANE = 3
-/** Inside add-on: outside subtotal plus 20%. */
-export const COMMERCIAL_IN_MULTIPLIER = 1.2
+/** Inside add-on: flat rate per pane. */
+export const COMMERCIAL_INSIDE_PER_PANE = 5
 /** Post-construction add-on: outside subtotal plus 50%. */
 export const COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER = 1.5
 
@@ -213,13 +213,13 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
       amountHigh: outside,
     })
     if (input.commercialSide === 'in') {
-      const inside = Math.round(outside * COMMERCIAL_IN_MULTIPLIER)
+      const inside = panes * COMMERCIAL_INSIDE_PER_PANE
       lines.push({
         id: 'commercial-inside',
         label: `Inside glass (${panes} panes)`,
         amount: inside,
         amountHigh: inside,
-        note: 'Inside rate: outside + 20%',
+        note: `$${COMMERCIAL_INSIDE_PER_PANE}/pane`,
       })
     }
     if (input.commercialPostConstruction) {

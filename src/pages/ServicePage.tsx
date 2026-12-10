@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useOutletContext, useParams } from 'react-router-dom'
 
 import { InnerPageScrollCue } from '@/components/home/InnerPageScrollCue'
@@ -15,6 +15,7 @@ import {
 } from '@/config/window-icons'
 import type { SiteOutletContext } from '@/components/layout/site-outlet-context'
 import { siteConfig, type ServiceId } from '@/config/site'
+import { cn } from '@/lib/utils'
 
 export function ServicePage() {
   const { serviceId } = useParams()
@@ -66,15 +67,35 @@ function ServiceDetail({
   onEstimate: (serviceId: ServiceId) => void
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const [heroCompact, setHeroCompact] = useState(false)
 
   useEffect(() => {
     scrollerRef.current?.scrollTo({ top: 0 })
+    setHeroCompact(false)
     document.title = `${service.title} | ${siteConfig.name}`
   }, [service.id, service.title])
 
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) return
+
+    const onScroll = () => {
+      setHeroCompact(el.scrollTop > 16)
+    }
+
+    onScroll()
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [service.id])
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-x-clip bg-white lg:grid lg:grid-cols-2 lg:overflow-visible">
-      <div className="oasis-fade-up-item @container relative h-[250px] shrink-0 overflow-hidden [container-type:size] lg:h-full lg:min-h-0">
+      <div
+        className={cn(
+          'oasis-fade-up-item @container relative shrink-0 overflow-hidden transition-[height] duration-500 ease-in-out [container-type:size] lg:h-full lg:min-h-0',
+          heroCompact ? 'h-[185px]' : 'h-[250px]',
+        )}
+      >
         <img
           src={service.image}
           alt={service.imageAlt}

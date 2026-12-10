@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 
 import {
+  COMMERCIAL_INSIDE_PER_PANE,
   COMMERCIAL_MIN_PANES,
   COMMERCIAL_PER_PANE,
   COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
@@ -80,8 +81,8 @@ export function EstimateQuoteFields({
           <AddInsideOption
             dense={dense}
             added={input.commercialSide === 'in'}
-            insideHintAdded="Added at outside rate plus 20%"
-            insideHintIdle="Outside is included. Add interior at outside cost + 20%."
+            insideHintAdded={`Adds $${COMMERCIAL_INSIDE_PER_PANE} per pane`}
+            insideHintIdle={`Outside is included. Add interior glass at $${COMMERCIAL_INSIDE_PER_PANE}/pane.`}
             onChange={(added) => setField('commercialSide', added ? 'in' : 'out')}
           />
           <ServiceFrequencyOptions

@@ -13,6 +13,8 @@ export const siteConfig = {
   companyVanImage: '/images/oasis-company-van.jpg',
   companyVanImageAlt:
     'A white Sonoma Window Cleaning van parked at an angle in front of a residential home.',
+  bookingUrl:
+    'https://book.squareup.com/appointments/q11i1a5420fh47/location/L1PWHG1D8SHS4/services',
   contact: {
     phone: '(555) 555-0197',
     email: 'hello@oasiswindowcleaning.com',

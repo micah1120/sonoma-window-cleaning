@@ -5,9 +5,11 @@ const officeEmail = 'admin@sonomawindowcleaning.com'
 
 export type WorkOrderDocument = {
   name: string
+  businessName?: string
   phone: string
   email: string
   serviceArea: string
+  address?: string
   comments: string
   serviceLabel: string
   quoteDisplay: string
@@ -279,9 +281,11 @@ export function renderWorkOrderHtml(
           <p class="kicker">Customer</p>
           <dl>
             <div class="row"><dt>Name</dt><dd>${escapeHtml(order.name)}</dd></div>
+            ${order.businessName?.trim() ? `<div class="row"><dt>Business</dt><dd>${escapeHtml(order.businessName)}</dd></div>` : ''}
             <div class="row"><dt>Phone</dt><dd>${escapeHtml(order.phone)}</dd></div>
             <div class="row"><dt>Email</dt><dd>${escapeHtml(order.email)}</dd></div>
             <div class="row"><dt>Area</dt><dd>${escapeHtml(order.serviceArea)}</dd></div>
+            ${order.address?.trim() ? `<div class="row"><dt>Address</dt><dd>${escapeHtml(order.address)}</dd></div>` : ''}
           </dl>
         </div>
         <div class="card">

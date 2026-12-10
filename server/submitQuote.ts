@@ -5,6 +5,9 @@ import {
   quoteCustomerSchema,
   type QuoteSubmission,
 } from '../src/lib/quoteSubmission.ts'
+import { renderWorkOrderPdf, workOrderNumber } from './workOrderPdf.ts'
+
+const officeEmail = 'admin@sonomawindowcleaning.com'
 
 type QuoteEnv = {
   supabaseUrl?: string
@@ -72,7 +75,7 @@ export async function submitQuote(
       ok: true,
       id: saved.body.id,
       emailed: true,
-      message: 'Work order sent to Sonoma Window Cleaning.',
+        message: `Work order sent to ${officeEmail}.`,
     },
   }
 }
@@ -86,9 +89,11 @@ function parseSubmission(payload: unknown):
   const body = payload as QuoteSubmission
   const customer = quoteCustomerSchema.safeParse({
     name: body.name,
+    businessName: body.businessName ?? '',
     phone: body.phone,
     email: body.email,
     serviceArea: body.serviceArea,
+    address: body.address ?? '',
     comments: body.comments ?? '',
   })
   if (!customer.success) {
@@ -141,9 +146,11 @@ async function saveQuote(
     .from('quotes')
     .insert({
       customer_name: quote.name,
+      business_name: quote.businessName || null,
       phone: quote.phone,
       email: quote.email,
       service_area: quote.serviceArea,
+      address: quote.address || null,
       comments: quote.comments || null,
       service_id: quote.serviceId,
       service_label: quote.serviceLabel,
@@ -173,7 +180,6 @@ async function emailQuote(
 ): Promise<{ ok: boolean }> {
   if (!env.smtpHost || !env.smtpUser || !env.smtpPass) return { ok: false }
 
-  const to = env.quoteTo || 'admin@sonomawindowcleaning.com'
   const port = Number(env.smtpPort || 587)
   const transport = nodemailer.createTransport({
     host: env.smtpHost,
@@ -182,6 +188,13 @@ async function emailQuote(
     auth: { user: env.smtpUser, pass: env.smtpPass },
   })
 
+  let pdf: { filename: string; bytes: Uint8Array }
+  try {
+    pdf = await renderWorkOrderPdf(quote, id)
+  } catch {
+    return { ok: false }
+  }
+
   const lines = quote.lines
     .map((line) => `• ${line.label}: ${line.amount}`)
     .join('\n')
@@ -189,18 +202,21 @@ async function emailQuote(
   try {
     await transport.sendMail({
       from: env.smtpUser,
-      to,
+      to: officeEmail,
       replyTo: quote.email,
-      subject: `Work order ${quote.quoteDisplay} · ${quote.name}`,
+      subject: `Work order ${workOrderNumber(id)} · ${quote.name}`,
       text: [
-        `Quote ${id}`,
+        `Work order ${workOrderNumber(id)} is attached as a PDF.`,
+        '',
         `${quote.serviceLabel}`,
         `Total: ${quote.quoteDisplay}`,
         '',
         `Name: ${quote.name}`,
+        quote.businessName ? `Business: ${quote.businessName}` : '',
         `Phone: ${quote.phone}`,
         `Email: ${quote.email}`,
         `Service area: ${quote.serviceArea}`,
+        quote.address ? `Address: ${quote.address}` : '',
         '',
         lines,
         '',
@@ -208,6 +224,13 @@ async function emailQuote(
       ]
         .filter(Boolean)
         .join('\n'),
+      attachments: [
+        {
+          filename: pdf.filename,
+          content: Buffer.from(pdf.bytes),
+          contentType: 'application/pdf',
+        },
+      ],
     })
   } catch {
     return { ok: false }
