@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import nodemailer from 'nodemailer'
+import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer'
 
 import {
   quoteCustomerSchema,
@@ -25,6 +25,7 @@ export type QuoteHandlerResult = {
     ok: boolean
     id?: string
     emailed?: boolean
+    customerEmailed?: boolean
     message: string
   }
 }
@@ -57,13 +58,14 @@ export async function submitQuote(
   }
 
   const emailed = await emailQuote(parsed.data, saved.body.id, env)
-  if (!emailed.ok) {
+  if (!emailed.office) {
     return {
       status: 202,
       body: {
         ok: true,
         id: saved.body.id,
         emailed: false,
+        customerEmailed: emailed.customer,
         message: 'Your quote was saved. The office email could not be sent.',
       },
     }
@@ -75,7 +77,10 @@ export async function submitQuote(
       ok: true,
       id: saved.body.id,
       emailed: true,
-        message: `Work order sent to ${officeEmail}.`,
+      customerEmailed: emailed.customer,
+      message: emailed.customer
+        ? `Work order sent to ${officeEmail} and ${parsed.data.email}.`
+        : `Work order sent to ${officeEmail}.`,
     },
   }
 }
@@ -177,8 +182,10 @@ async function emailQuote(
   quote: QuoteSubmission,
   id: string,
   env: QuoteEnv,
-): Promise<{ ok: boolean }> {
-  if (!env.smtpHost || !env.smtpUser || !env.smtpPass) return { ok: false }
+): Promise<{ office: boolean; customer: boolean }> {
+  if (!env.smtpHost || !env.smtpUser || !env.smtpPass) {
+    return { office: false, customer: false }
+  }
 
   const port = Number(env.smtpPort || 587)
   const transport = nodemailer.createTransport({
@@ -192,49 +199,80 @@ async function emailQuote(
   try {
     pdf = await renderWorkOrderPdf(quote, id)
   } catch {
-    return { ok: false }
+    return { office: false, customer: false }
   }
 
+  const attachment = {
+    filename: pdf.filename,
+    content: Buffer.from(pdf.bytes),
+    contentType: 'application/pdf',
+  }
   const lines = quote.lines
     .map((line) => `• ${line.label}: ${line.amount}`)
     .join('\n')
+  const officeTo = env.quoteTo?.trim() || officeEmail
+  const number = workOrderNumber(id)
+  const sameInbox = quote.email.trim().toLowerCase() === officeTo.toLowerCase()
 
+  const office = await sendMail(transport, {
+    from: env.smtpUser,
+    to: officeTo,
+    replyTo: quote.email,
+    subject: `Work order ${number} · ${quote.name}`,
+    text: [
+      `Work order ${number} is attached as a PDF.`,
+      '',
+      `${quote.serviceLabel}`,
+      `Total: ${quote.quoteDisplay}`,
+      '',
+      `Name: ${quote.name}`,
+      quote.businessName ? `Business: ${quote.businessName}` : '',
+      `Phone: ${quote.phone}`,
+      `Email: ${quote.email}`,
+      `Service area: ${quote.serviceArea}`,
+      quote.address ? `Address: ${quote.address}` : '',
+      '',
+      lines,
+      '',
+      quote.comments ? `Comments:\n${quote.comments}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    attachments: [attachment],
+  })
+
+  if (sameInbox) return { office, customer: office }
+
+  const customer = await sendMail(transport, {
+    from: env.smtpUser,
+    to: quote.email,
+    replyTo: officeTo,
+    subject: `Your work order from Sonoma Window Cleaning`,
+    text: [
+      `Hello ${quote.name},`,
+      '',
+      'Thank you for your quote. Your work order is attached as a PDF.',
+      'Our office has the same copy and will follow up with you shortly.',
+      '',
+      `${quote.serviceLabel}`,
+      `Total: ${quote.quoteDisplay}`,
+      '',
+      'Sonoma Window Cleaning',
+      '707-790-6968',
+      officeEmail,
+      'sonomawindowcleaning.com',
+    ].join('\n'),
+    attachments: [attachment],
+  })
+
+  return { office, customer }
+}
+
+async function sendMail(transport: Transporter, message: SendMailOptions) {
   try {
-    await transport.sendMail({
-      from: env.smtpUser,
-      to: officeEmail,
-      replyTo: quote.email,
-      subject: `Work order ${workOrderNumber(id)} · ${quote.name}`,
-      text: [
-        `Work order ${workOrderNumber(id)} is attached as a PDF.`,
-        '',
-        `${quote.serviceLabel}`,
-        `Total: ${quote.quoteDisplay}`,
-        '',
-        `Name: ${quote.name}`,
-        quote.businessName ? `Business: ${quote.businessName}` : '',
-        `Phone: ${quote.phone}`,
-        `Email: ${quote.email}`,
-        `Service area: ${quote.serviceArea}`,
-        quote.address ? `Address: ${quote.address}` : '',
-        '',
-        lines,
-        '',
-        quote.comments ? `Comments:\n${quote.comments}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-      attachments: [
-        {
-          filename: pdf.filename,
-          content: Buffer.from(pdf.bytes),
-          contentType: 'application/pdf',
-        },
-      ],
-    })
+    await transport.sendMail(message)
+    return true
   } catch {
-    return { ok: false }
+    return false
   }
-
-  return { ok: true }
 }

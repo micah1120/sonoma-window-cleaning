@@ -38,6 +38,40 @@ Copy `.env.example` → `.env.local`:
 
 On **Vercel**, add the same `VITE_*` variables for Production (and Preview if needed). Never commit `.env.local`.
 
+### Quote & work order API (`/api/quote`)
+
+The quote modal posts to `/api/quote` on the same domain (works on `www` and on `*.vercel.app`). `vercel.json` leaves `/api/*` routes alone; everything else is the Vite SPA.
+
+**1. Supabase table**
+
+1. Open [Supabase](https://supabase.com) → your project → **SQL**.
+2. Paste and run `supabase/apply-quote-backend.sql` (or run `migrations/001_quotes.sql` then `002_quote_customer_details.sql`).
+
+**2. Secrets (local + Vercel Production)**
+
+Copy `.env.example` → `.env.local`, then set:
+
+| Variable | Where | Description |
+| -------- | ----- | ----------- |
+| `SUPABASE_URL` | Server only | Project URL (same host as `VITE_SUPABASE_URL`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only | **Project Settings → API → service_role** (never expose in the browser) |
+| `SMTP_HOST` | Server only | `smtp.dreamhost.com` |
+| `SMTP_PORT` | Server only | `587` |
+| `SMTP_USER` | Server only | Mailbox that sends mail, e.g. `admin@sonomawindowcleaning.com` |
+| `SMTP_PASS` | Server only | That mailbox password from DreamHost |
+| `QUOTE_TO_EMAIL` | Server optional | Inbox for work orders (defaults to `admin@sonomawindowcleaning.com`) |
+
+In **Vercel → sonoma-window-cleaning → Settings → Environment Variables**, add the same server variables for **Production**, then **Redeploy** the latest deployment so the function picks them up.
+
+**3. Smoke test**
+
+- Empty POST should return `400` (validation), not `404`.
+- Before Supabase is configured: `503` + `Quote storage is not configured yet.`
+- After Supabase only: `200` + `Quote saved.` and `emailed: false`.
+- After SMTP too: `200` + work order message and `emailed: true`; check **Table Editor → quotes** and the office inbox.
+
+Local dev uses the same handler via `vite.config.ts` middleware when you run `npm run dev`.
+
 ### Enable Supabase Auth
 
 1. Create a project at [supabase.com](https://supabase.com).

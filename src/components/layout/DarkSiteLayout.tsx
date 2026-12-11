@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { BottomIconNav } from '@/components/home/BottomIconNav'
+import { QuoteSentNotice } from '@/components/home/QuoteSentNotice'
 import { ServiceQuoteApp } from '@/components/home/ServiceQuoteApp'
 import { SiteHeader } from '@/components/home/SiteHeader'
 import { WireModal } from '@/components/home/WireModal'
@@ -14,6 +15,8 @@ export function DarkSiteLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false)
   const [winterFlyerOpen, setWinterFlyerOpen] = useState(false)
+  const [quoteSentOpen, setQuoteSentOpen] = useState(false)
+  const [customerEmailed, setCustomerEmailed] = useState(false)
   const location = useLocation()
 
   const openEstimate = useCallback((next?: ServiceId) => {
@@ -78,8 +81,18 @@ export function DarkSiteLayout() {
           id="modal-quote-app"
           initialService={quoteService ?? undefined}
           onBook={openBook}
+          onSubmitted={({ customerEmailed: emailed }) => {
+            setEstimateOpen(false)
+            setCustomerEmailed(emailed)
+            setQuoteSentOpen(true)
+          }}
         />
       </WireModal>
+      <QuoteSentNotice
+        open={quoteSentOpen}
+        customerEmailed={customerEmailed}
+        onClose={() => setQuoteSentOpen(false)}
+      />
     </div>
   )
 }

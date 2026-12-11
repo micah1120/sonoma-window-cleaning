@@ -26,9 +26,10 @@ type QuoteCustomerStepProps = {
   input: EstimateInput
   result: EstimateResult
   onBack: () => void
+  onSubmitted?: (result: { customerEmailed: boolean }) => void
 }
 
-export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepProps) {
+export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteCustomerStepProps) {
   const [customer, setCustomer] = useState<QuoteCustomer>(emptyCustomer)
   const [honeypot, setHoneypot] = useState('')
   const [error, setError] = useState('')
@@ -125,12 +126,21 @@ export function QuoteCustomerStep({ input, result, onBack }: QuoteCustomerStepPr
           companyWebsite: honeypot,
         }),
       })
-      const body = (await response.json()) as { ok?: boolean; id?: string; message?: string }
+      const body = (await response.json()) as {
+        ok?: boolean
+        id?: string
+        message?: string
+        customerEmailed?: boolean
+      }
       if (!response.ok && response.status !== 202) {
         setError(body.message ?? 'The work order could not be sent.')
         return
       }
       setReference(body.id)
+      if (onSubmitted) {
+        onSubmitted({ customerEmailed: body.customerEmailed === true })
+        return
+      }
       setNotice(body.message ?? 'Work order sent to admin@sonomawindowcleaning.com.')
     } catch {
       setError('The work order could not be sent. You can still print or save it.')

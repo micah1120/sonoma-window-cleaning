@@ -26,6 +26,7 @@ type ServiceQuoteAppProps = {
   className?: string
   initialService?: ServiceId
   onBook?: () => void
+  onSubmitted?: (result: { customerEmailed: boolean }) => void
 }
 
 type QuoteMode = 'single' | 'multi'
@@ -84,6 +85,7 @@ export function ServiceQuoteApp({
   className,
   initialService,
   onBook,
+  onSubmitted,
 }: ServiceQuoteAppProps) {
   const [input, setInput] = useState<EstimateInput>(() =>
     initialService
@@ -203,22 +205,12 @@ export function ServiceQuoteApp({
       )}
       aria-labelledby={`${id}-title`}
     >
-      <div
-        className={cn(
-          'flex items-center justify-between gap-3',
-          step.kind !== 'mode' && 'mb-[35px]',
-        )}
-      >
+      <div className={cn('flex items-center gap-3', step.kind === 'mode' ? '' : 'justify-end')}>
         {step.kind === 'mode' ? (
           <p className="font-sans text-[11px] uppercase tracking-[0.28em] text-[var(--oasis-navy-muted)]">
             Service estimate
           </p>
         ) : (
-          <button type="button" onClick={goBack} className={backButtonClass}>
-            Back
-          </button>
-        )}
-        {step.kind !== 'mode' ? (
           <button
             type="button"
             onClick={resetQuote}
@@ -226,14 +218,11 @@ export function ServiceQuoteApp({
           >
             Reset quote
           </button>
-        ) : null}
+        )}
       </div>
       <h2
         id={`${id}-title`}
-        className={cn(
-          'font-serif text-3xl tracking-[-0.03em] text-[var(--oasis-ink)]',
-          step.kind === 'mode' ? 'mt-2' : 'mt-0',
-        )}
+        className="mt-2 font-serif text-3xl tracking-[-0.03em] text-[var(--oasis-ink)]"
       >
         Build Your Quote
       </h2>
@@ -359,7 +348,7 @@ export function ServiceQuoteApp({
       ) : null}
 
       {step.kind === 'details' && showTotal ? (
-        <QuoteCustomerStep input={input} result={result} onBack={goBack} />
+        <QuoteCustomerStep input={input} result={result} onBack={goBack} onSubmitted={onSubmitted} />
       ) : null}
 
       {step.kind === 'tiles' || step.kind === 'spec' ? (
