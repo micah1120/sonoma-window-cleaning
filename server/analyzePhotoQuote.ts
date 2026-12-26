@@ -165,13 +165,36 @@ function parsePayload(payload: unknown):
   }
 }
 
+type VisionRequestProfile = {
+  imageDetail: 'high' | 'low'
+  reasoning?: { effort: 'low' }
+  timeoutMs: number
+}
+
+export function photoQuoteVisionProfile(
+  propertyKind: PhotoPropertyKind,
+): VisionRequestProfile {
+  if (propertyKind === 'storefront') {
+    return {
+      imageDetail: 'low',
+      timeoutMs: 60_000,
+    }
+  }
+  return {
+    imageDetail: 'high',
+    reasoning: { effort: 'low' },
+    timeoutMs: 110_000,
+  }
+}
+
 async function requestVisionAnalysis(
   input: { image: string; propertyKind: PhotoPropertyKind; slot: PhotoSlotId },
   env: PhotoQuoteEnv,
 ) {
+  const profile = photoQuoteVisionProfile(input.propertyKind)
   const response = await fetch('https://api.grok.com/v1/responses', {
     method: 'POST',
-    signal: AbortSignal.timeout(110_000),
+    signal: AbortSignal.timeout(profile.timeoutMs),
     headers: {
       Authorization: `Bearer ${env.apiKey}`,
       'Content-Type': 'application/json',
@@ -179,8 +202,8 @@ async function requestVisionAnalysis(
     body: JSON.stringify({
       model: env.model?.trim() || 'grok-4.7',
       store: false,
-      reasoning: { effort: 'low' },
-      prompt_cache_key: 'sonoma-photo-quote-v4',
+      ...(profile.reasoning ? { reasoning: profile.reasoning } : {}),
+      prompt_cache_key: 'sonoma-photo-quote-v5',
       text: {
         format: {
           type: 'json_schema',
@@ -195,7 +218,7 @@ async function requestVisionAnalysis(
             {
               type: 'input_image',
               image_url: input.image,
-              detail: 'high',
+              detail: profile.imageDetail,
             },
             {
               type: 'input_text',

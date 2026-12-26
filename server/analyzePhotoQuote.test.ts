@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { analyzePhotoQuote } from './analyzePhotoQuote.ts'
+import { analyzePhotoQuote, photoQuoteVisionProfile } from './analyzePhotoQuote.ts'
 
 describe('analyzePhotoQuote', () => {
   it('rejects a missing photo', async () => {
@@ -25,7 +25,49 @@ describe('analyzePhotoQuote', () => {
     expect(result.body.message).toContain('pane count')
   })
 
-  it('asks vision for a fast high-detail pane survey', async () => {
+  it('uses a lighter vision profile for storefront photos', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        output_text: JSON.stringify({
+          windowCount: 9,
+          paneCount: 9,
+          stories: 1,
+          twoStoryWindows: false,
+          looksFrench: false,
+          openings: [{ role: 'window', kind: 'storefront', row: 'main', panes: 9, blocked: false }],
+          obstructions: [],
+          notes: 'Ribbon storefront',
+        }),
+      }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await analyzePhotoQuote(
+      {
+        propertyKind: 'storefront',
+        slot: 'front',
+        image: 'data:image/jpeg;base64,abc',
+      },
+      { apiKey: 'test-key' },
+    )
+
+    expect(result.status).toBe(200)
+    expect(result.body.analysis?.paneCount).toBe(9)
+    const request = fetchMock.mock.calls[0]?.[1] as { body?: string }
+    const payload = JSON.parse(request.body ?? '{}') as {
+      reasoning?: { effort?: string }
+      input?: { content?: { detail?: string }[] }[]
+    }
+    expect(payload.reasoning).toBeUndefined()
+    expect(payload.input?.[0]?.content?.[0]?.detail).toBe('low')
+    expect(photoQuoteVisionProfile('storefront')).toEqual({
+      imageDetail: 'low',
+      timeoutMs: 60_000,
+    })
+  })
+
+  it('asks vision for a fast high-detail pane survey on homes', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({

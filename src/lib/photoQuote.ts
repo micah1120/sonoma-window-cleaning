@@ -593,18 +593,18 @@ export function photoQuoteComment(summary: PhotoQuoteSummary) {
 }
 
 export function photoAnalysisPrompt(kind: PhotoPropertyKind, slot: PhotoSlotId) {
-  const property = kind === 'home' ? 'residential home' : 'commercial storefront or building'
-  const storefrontRules =
-    kind === 'storefront'
-      ? `
-Storefront and ribbon glass:
-- Count each vertical lite between mullions as 1 pane.
-- A single row of tall commercial storefront glass uses row main for every lite. Do not also list an upper row for the same lite.
-- Ceiling lines, soffits, horizontal reflections, or tint bands inside tall glass are not a second row of panes.
-- Use row upper only for a separate transom or clerestory band above the main glass. Transom openings use kind transom, not storefront.
-- A one-story facade with one band of storefront glass should not double the pane count across upper and main.`
-      : ''
-  return `Survey this ${property} ${slot} photo for a window-cleaning quote. Return JSON only.
+  if (kind === 'storefront') {
+    return `Count commercial glass panes on this ${slot} storefront photo. Return JSON only.
+
+Each vertical lite between mullions is 1 pane. One ribbon row uses row main for every lite—never duplicate the same lite in upper and main.
+Transoms/clerestories above main use row upper and kind transom. Ceiling lines and reflections are not extra panes.
+French/grid openings are 1 pane each. Double-hung, slider, and double doors use 2 panes when applicable.
+Ignore blinds. Flag bushes, trees, structures, or vehicles blocking glass.
+stories=2 only if a real upper occupied floor is visible. List every opening; paneCount and windowCount equal the sum of opening panes.
+Keep notes short.`
+  }
+
+  return `Survey this residential home ${slot} photo for a window-cleaning quote. Return JSON only.
 
 Count every pane of glass a cleaner would wipe. A pane is one sash or one sheet of glass, not one framed window set.
 Read left to right, top to bottom: upper/transom band, main band, then doors.
@@ -613,8 +613,7 @@ Count transoms, clerestory glass, and each glass door leaf. Double glass doors c
 French, muntin, colonial, and interior grids stay 1 whole pane. Blind slats are not panes. A double-hung meeting rail is not a French grid.
 Ignore blinds, shades, and shutters. They are not panes and not obstructions.
 Flag glass blocked by a bush, tree, structure, vehicle, sign, snow pile, or other object.
-If you see two rows of occupied windows or upper-story glass, set stories to 2 and twoStoryWindows to true. A transom band on a one-story storefront is still one story.
-${storefrontRules}
+If you see two rows of occupied windows or upper-story glass, set stories to 2 and twoStoryWindows to true.
 List every counted opening. Use panes 2 for a double-hung, two-sash slider, or double glass door. Use kind french or grid when the glass has small squares, and count that window as 1 pane.
 windowCount and paneCount must equal the sum of opening panes.
 Count only glass visible in this photo. If this is not a building photo, set counts to 0.

@@ -221,7 +221,8 @@ export function PhotoQuoteFlow({
   ): Promise<CapturedPhoto> {
     const controller = new AbortController()
     analysisAbortRef.current.set(photo.id, controller)
-    const timeout = window.setTimeout(() => controller.abort(), 120_000)
+    const timeoutMs = kind === 'storefront' ? 75_000 : 120_000
+    const timeout = window.setTimeout(() => controller.abort(), timeoutMs)
     try {
       const response = await fetch('/api/photo-quote', {
         method: 'POST',
@@ -327,7 +328,7 @@ export function PhotoQuoteFlow({
     const usable = picked.slice(0, room)
     try {
       for (const file of usable) {
-        const dataUrl = await compressPhotoFile(file)
+        const dataUrl = await compressPhotoFile(file, propertyKindRef.current ?? undefined)
         addPhoto(activeSlot, dataUrl)
       }
       setCameraError(
@@ -373,7 +374,10 @@ export function PhotoQuoteFlow({
       return
     }
     try {
-      addPhoto(activeSlot, captureVideoFrame(videoRef.current))
+      addPhoto(
+        activeSlot,
+        captureVideoFrame(videoRef.current, propertyKindRef.current ?? undefined),
+      )
       setCameraError('')
     } catch (error) {
       setCameraError(error instanceof Error ? error.message : 'The photo could not be captured.')
@@ -681,6 +685,11 @@ export function PhotoQuoteFlow({
           {analyzing ? (
             <p className="mt-3 font-sans text-sm text-[var(--oasis-navy)]">
               {analyzeLabel}. Counting each pane, including transoms and door glass.
+              {propertyKind === 'storefront' && photos.length <= 1
+                ? ' Most single storefront photos finish in under a minute.'
+                : photos.length > 2
+                  ? ' Larger buildings can take a little longer.'
+                  : ''}
               {analyzeSeconds > 0 ? ` ${analyzeSeconds}s` : ''}
             </p>
           ) : pendingPhotoCount > 0 ? (

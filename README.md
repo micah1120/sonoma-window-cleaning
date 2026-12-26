@@ -40,7 +40,7 @@ On **Vercel**, add the same `VITE_*` variables for Production (and Preview if ne
 
 ### Photo quote API (`/api/photo-quote`)
 
-The photo quote option sends each building photo to `/api/photo-quote`. The server uses Grok vision to count each pane, note one- or two-story glass, and flag bushes, trees, or structures blocking a pane. Add `XAI_API_KEY` in `.env.local` and in Vercel, then restart or redeploy.
+The photo quote option sends each building photo to `/api/photo-quote`. The server uses Grok vision to count each pane, note one- or two-story glass, and flag bushes, trees, or structures blocking a pane. Storefront photos use a lighter vision profile (smaller upload, low image detail, no reasoning pass) so single-shop quotes are usually faster; homes keep high detail. Counting also starts in the background when each photo is added. Add `XAI_API_KEY` in `.env.local` and in Vercel, then restart or redeploy.
 
 ### Quote & work order API (`/api/quote`)
 
