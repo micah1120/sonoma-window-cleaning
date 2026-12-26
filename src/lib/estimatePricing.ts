@@ -135,12 +135,12 @@ export const RESIDENTIAL_WATER_STAIN_PER_PANE = 10
 /** Post-construction add-on: +50% of residential window total (outside + inside). */
 export const RESIDENTIAL_POST_CONSTRUCTION_RATE = 0.5
 
-export const COMMERCIAL_MIN_PANES = 5
+/** Minimum outside subtotal for a commercial window visit. */
+export const COMMERCIAL_OUTSIDE_MIN_TOTAL = 25
 export const COMMERCIAL_PER_PANE_MIN = 1
 export const COMMERCIAL_PER_PANE_MAX = 3
-/** Inside add-on: same $1–$3 range as outside. */
-export const COMMERCIAL_INSIDE_PER_PANE_MIN = 1
-export const COMMERCIAL_INSIDE_PER_PANE_MAX = 3
+/** Inside add-on: this share of the current outside subtotal (low and high bands). */
+export const COMMERCIAL_INSIDE_OF_OUTSIDE_RATE = 0.7
 /** Post-construction add-on: outside subtotal plus 50%. */
 export const COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER = 1.5
 
@@ -213,24 +213,29 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
 
   if (input.services.commercial) {
     const panes = Math.max(0, input.commercialPanes)
-    const outside = panes * COMMERCIAL_PER_PANE_MIN
-    const outsideHigh = panes * COMMERCIAL_PER_PANE_MAX
+    const outside = Math.max(
+      panes * COMMERCIAL_PER_PANE_MIN,
+      COMMERCIAL_OUTSIDE_MIN_TOTAL,
+    )
+    const outsideHigh = Math.max(
+      panes * COMMERCIAL_PER_PANE_MAX,
+      COMMERCIAL_OUTSIDE_MIN_TOTAL,
+    )
     lines.push({
       id: 'commercial',
       label: `Commercial windows (outside, ${panes} panes)`,
       amount: outside,
       amountHigh: outsideHigh,
-      note: `${formatCommercialPaneRate()}/pane`,
+      note: `${formatCommercialPaneRate()}/pane · $${COMMERCIAL_OUTSIDE_MIN_TOTAL} outside minimum`,
     })
     if (input.commercialSide === 'in') {
-      const inside = panes * COMMERCIAL_INSIDE_PER_PANE_MIN
-      const insideHigh = panes * COMMERCIAL_INSIDE_PER_PANE_MAX
+      const inside = Math.round(outside * COMMERCIAL_INSIDE_OF_OUTSIDE_RATE)
+      const insideHigh = Math.round(outsideHigh * COMMERCIAL_INSIDE_OF_OUTSIDE_RATE)
       lines.push({
         id: 'commercial-inside',
-        label: `Inside glass (${panes} panes)`,
+        label: 'Inside glass',
         amount: inside,
         amountHigh: insideHigh,
-        note: `${formatCommercialPaneRate()}/pane`,
       })
     }
     if (input.commercialPostConstruction) {

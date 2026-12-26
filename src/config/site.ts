@@ -120,7 +120,7 @@ export const siteConfig = {
         {
           question: 'How is commercial pricing calculated?',
           answer:
-            'Quotes are a range of $1–$3 per pane on average, based on pane count. Inside glass uses the same $1–$3 range when added.',
+            'Quotes are a range of $1–$3 per pane on average, based on pane count, with a $25 minimum for outside glass. Inside glass adds 70% of the outside total when you include it.',
         },
         {
           question: 'Can one contract cover several locations?',
