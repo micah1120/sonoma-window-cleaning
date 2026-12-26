@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Camera, LayoutGrid, SolarPanel, Square } from 'lucide-react'
+import { CalendarDays, Camera, LayoutGrid, PenLine, SolarPanel, Square } from 'lucide-react'
 
 import { EstimateQuoteFields } from '@/components/home/EstimateQuoteFields'
 import { PhotoQuoteFlow } from '@/components/home/PhotoQuoteFlow'
@@ -32,14 +32,27 @@ type ServiceQuoteAppProps = {
   onSubmitted?: (result: { customerEmailed: boolean }) => void
 }
 
-type QuoteMode = 'single' | 'multi' | 'photo'
+type QuoteMode = 'single' | 'multi'
+
+type WindowServiceId = 'residential' | 'commercial'
 
 type QuoteStep =
   | { kind: 'mode' }
   | { kind: 'tiles' }
+  | { kind: 'approach'; serviceId: WindowServiceId }
   | { kind: 'spec'; serviceId: ServiceId }
-  | { kind: 'photo'; returnTo?: ServiceId }
+  | { kind: 'photo'; returnTo: WindowServiceId }
   | { kind: 'details' }
+
+function isWindowService(serviceId: ServiceId): serviceId is WindowServiceId {
+  return serviceId === 'residential' || serviceId === 'commercial'
+}
+
+function stepForService(serviceId: ServiceId): QuoteStep {
+  return isWindowService(serviceId)
+    ? { kind: 'approach', serviceId }
+    : { kind: 'spec', serviceId }
+}
 
 const noServices: EstimateInput['services'] = {
   commercial: false,
@@ -98,7 +111,7 @@ export function ServiceQuoteApp({
   )
   const [mode, setMode] = useState<QuoteMode | null>(initialService ? 'single' : null)
   const [step, setStep] = useState<QuoteStep>(
-    initialService ? { kind: 'spec', serviceId: initialService } : { kind: 'mode' },
+    initialService ? stepForService(initialService) : { kind: 'mode' },
   )
 
   useEffect(() => {
@@ -123,12 +136,17 @@ export function ServiceQuoteApp({
     setInput(clearedInput())
     setPhotoQuote(null)
     setPhotoComments('')
-    setStep(next === 'photo' ? { kind: 'photo' } : { kind: 'tiles' })
+    setStep({ kind: 'tiles' })
   }
 
-  function startPhotoCount(serviceId: ServiceId) {
-    if (serviceId !== 'commercial' && serviceId !== 'residential') return
+  function startPhotoCount(serviceId: WindowServiceId) {
     setStep({ kind: 'photo', returnTo: serviceId })
+  }
+
+  function startManualQuote(serviceId: WindowServiceId) {
+    setPhotoQuote(null)
+    setPhotoComments('')
+    setStep({ kind: 'spec', serviceId })
   }
 
   function finishPhotoQuote(payload: {
@@ -151,39 +169,35 @@ export function ServiceQuoteApp({
       includePhotos: payload.includePhotos,
       photos: payload.photos,
     }
+    if (step.kind !== 'photo') return
+    const returnTo = step.returnTo
     setPhotoQuote(photoPayload)
     setPhotoComments(payload.comments)
-    if (step.kind === 'photo' && step.returnTo) {
-      setInput((current) =>
-        payload.summary.propertyKind === 'home'
-          ? {
-              ...current,
-              residentialPanes: payload.input.residentialPanes,
-              residentialInside: payload.input.residentialInside,
-              residentialWaterStain: payload.input.residentialWaterStain,
-              residentialWaterStainPanes: payload.input.residentialWaterStainPanes,
-              residentialPostConstruction: payload.input.residentialPostConstruction,
-            }
-          : {
-              ...current,
-              commercialPanes: payload.input.commercialPanes,
-              commercialSide: payload.input.commercialSide,
-              commercialPostConstruction: payload.input.commercialPostConstruction,
-              serviceFrequency: payload.input.serviceFrequency,
-            },
-      )
-      setStep({ kind: 'spec', serviceId: step.returnTo })
-      return
-    }
-    setInput(payload.input)
-    setOrder([payload.summary.propertyKind === 'home' ? 'residential' : 'commercial'])
-    setStep({ kind: 'details' })
+    setInput((current) =>
+      payload.summary.propertyKind === 'home'
+        ? {
+            ...current,
+            residentialPanes: payload.input.residentialPanes,
+            residentialInside: payload.input.residentialInside,
+            residentialWaterStain: payload.input.residentialWaterStain,
+            residentialWaterStainPanes: payload.input.residentialWaterStainPanes,
+            residentialPostConstruction: payload.input.residentialPostConstruction,
+          }
+        : {
+            ...current,
+            commercialPanes: payload.input.commercialPanes,
+            commercialSide: payload.input.commercialSide,
+            commercialPostConstruction: payload.input.commercialPostConstruction,
+            serviceFrequency: payload.input.serviceFrequency,
+          },
+    )
+    setStep({ kind: 'spec', serviceId: returnTo })
   }
 
   function chooseSingle(serviceId: ServiceId) {
     setInput(selectEstimateService(clearedInput(), serviceId))
     setOrder([serviceId])
-    setStep({ kind: 'spec', serviceId })
+    setStep(stepForService(serviceId))
   }
 
   function toggleService(serviceId: ServiceId) {
@@ -208,20 +222,23 @@ export function ServiceQuoteApp({
       setStep({ kind: 'mode' })
       return
     }
-    if (step.kind === 'spec') {
+    if (step.kind === 'approach') {
       const index = order.indexOf(step.serviceId)
-      if (index > 0) {
-        setStep({ kind: 'spec', serviceId: order[index - 1] })
+      const previous = index > 0 ? order[index - 1] : undefined
+      setStep(previous ? { kind: 'spec', serviceId: previous } : { kind: 'tiles' })
+      return
+    }
+    if (step.kind === 'spec') {
+      if (isWindowService(step.serviceId)) {
+        setStep({ kind: 'approach', serviceId: step.serviceId })
         return
       }
-      setStep({ kind: 'tiles' })
+      const index = order.indexOf(step.serviceId)
+      const previous = index > 0 ? order[index - 1] : undefined
+      setStep(previous ? { kind: 'spec', serviceId: previous } : { kind: 'tiles' })
       return
     }
     if (step.kind === 'details') {
-      if (mode === 'photo') {
-        setStep({ kind: 'photo' })
-        return
-      }
       const last = order[order.length - 1]
       if (last) setStep({ kind: 'spec', serviceId: last })
     }
@@ -229,14 +246,14 @@ export function ServiceQuoteApp({
 
   function goForward() {
     if (step.kind === 'tiles' && mode === 'multi' && order.length > 0) {
-      setStep({ kind: 'spec', serviceId: order[0] })
+      setStep(stepForService(order[0]))
       return
     }
     if (step.kind !== 'spec') return
     if (!serviceReady(input, step.serviceId)) return
     const index = order.indexOf(step.serviceId)
     const next = order[index + 1]
-    setStep(next ? { kind: 'spec', serviceId: next } : { kind: 'details' })
+    setStep(next ? stepForService(next) : { kind: 'details' })
   }
 
   const activeService = step.kind === 'spec'
@@ -249,10 +266,16 @@ export function ServiceQuoteApp({
     (step.kind === 'spec' && specIsReady)
   const continueLabel =
     step.kind === 'spec' && specIndex < order.length - 1 ? 'Next' : 'Continue'
-  let instructions = 'Choose a photo quote, one service, or more than one.'
+  let instructions = 'Choose one service, or more than one.'
   if (step.kind === 'tiles' && mode === 'single') instructions = 'Choose a service.'
   if (step.kind === 'tiles' && mode === 'multi') {
     instructions = 'Choose each service, then continue. Setup follows the order you pick them.'
+  }
+  if (step.kind === 'approach') {
+    instructions =
+      step.serviceId === 'residential'
+        ? 'How should we quote this home?'
+        : 'How should we quote this storefront?'
   }
   if (step.kind === 'spec' && activeService) {
     instructions = mode === 'multi'
@@ -260,9 +283,7 @@ export function ServiceQuoteApp({
       : activeService.title
   }
   if (step.kind === 'photo') {
-    instructions = step.returnTo
-      ? 'Photograph the building and we will fill in the pane count.'
-      : 'Photograph the building and we will count each pane for your quote.'
+    instructions = 'Photograph the building and we will fill in the pane count.'
   }
   if (step.kind === 'details') {
     instructions = 'Add your details, then download or send the work order.'
@@ -302,23 +323,6 @@ export function ServiceQuoteApp({
         {instructions}
       </p>
 
-      {step.kind === 'spec' &&
-      (step.serviceId === 'commercial' || step.serviceId === 'residential') ? (
-        <button
-          type="button"
-          className={`${choiceClass} mt-5 w-full`}
-          onClick={() => startPhotoCount(step.serviceId)}
-        >
-          <Camera className="size-7" strokeWidth={1.5} aria-hidden />
-          <span className="mt-3 block font-sans text-base font-semibold">Photo quote</span>
-          <span className="mt-1 block font-sans text-sm text-current/70">
-            {step.serviceId === 'residential'
-              ? 'Snap the home. We count each pane and fill in the pane count.'
-              : 'Snap the storefront. We count each pane and fill in the pane count.'}
-          </span>
-        </button>
-      ) : null}
-
       {step.kind === 'spec' && photoQuote &&
       ((step.serviceId === 'residential' && photoQuote.propertyKind === 'home') ||
         (step.serviceId === 'commercial' && photoQuote.propertyKind === 'storefront')) ? (
@@ -331,30 +335,50 @@ export function ServiceQuoteApp({
       ) : null}
 
       {step.kind === 'mode' ? (
-        <div className="mt-6 grid gap-3">
-          <button type="button" className={choiceClass} onClick={() => chooseMode('photo')}>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <button type="button" className={choiceClass} onClick={() => chooseMode('single')}>
+            <Square className="size-7" strokeWidth={1.5} aria-hidden />
+            <span className="mt-3 block font-sans text-base font-semibold">One service</span>
+            <span className="mt-1 block font-sans text-sm text-current/70">
+              Pick a service and set its details.
+            </span>
+          </button>
+          <button type="button" className={choiceClass} onClick={() => chooseMode('multi')}>
+            <LayoutGrid className="size-7" strokeWidth={1.5} aria-hidden />
+            <span className="mt-3 block font-sans text-base font-semibold">More than one</span>
+            <span className="mt-1 block font-sans text-sm text-current/70">
+              Choose several, then set each one in turn.
+            </span>
+          </button>
+        </div>
+      ) : null}
+
+      {step.kind === 'approach' ? (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            className={choiceClass}
+            onClick={() => startPhotoCount(step.serviceId)}
+          >
             <Camera className="size-7" strokeWidth={1.5} aria-hidden />
             <span className="mt-3 block font-sans text-base font-semibold">Photo quote</span>
             <span className="mt-1 block font-sans text-sm text-current/70">
-              Snap your home or storefront. We count each pane and build the quote.
+              {step.serviceId === 'residential'
+                ? 'Snap the home. We count each pane and fill in the pane count.'
+                : 'Snap the storefront. We count each pane and fill in the pane count.'}
             </span>
           </button>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" className={choiceClass} onClick={() => chooseMode('single')}>
-              <Square className="size-7" strokeWidth={1.5} aria-hidden />
-              <span className="mt-3 block font-sans text-base font-semibold">One service</span>
-              <span className="mt-1 block font-sans text-sm text-current/70">
-                Pick a service and set its details.
-              </span>
-            </button>
-            <button type="button" className={choiceClass} onClick={() => chooseMode('multi')}>
-              <LayoutGrid className="size-7" strokeWidth={1.5} aria-hidden />
-              <span className="mt-3 block font-sans text-base font-semibold">More than one</span>
-              <span className="mt-1 block font-sans text-sm text-current/70">
-                Choose several, then set each one in turn.
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className={choiceClass}
+            onClick={() => startManualQuote(step.serviceId)}
+          >
+            <PenLine className="size-7" strokeWidth={1.5} aria-hidden />
+            <span className="mt-3 block font-sans text-base font-semibold">Manual quote</span>
+            <span className="mt-1 block font-sans text-sm text-current/70">
+              Enter the pane count and quote details yourself.
+            </span>
+          </button>
         </div>
       ) : null}
 
@@ -463,20 +487,10 @@ export function ServiceQuoteApp({
 
       {step.kind === 'photo' ? (
         <PhotoQuoteFlow
-          onCancel={() =>
-            step.returnTo
-              ? setStep({ kind: 'spec', serviceId: step.returnTo })
-              : resetQuote()
-          }
+          onCancel={() => setStep({ kind: 'approach', serviceId: step.returnTo })}
           onReady={finishPhotoQuote}
-          initialPropertyKind={
-            step.returnTo === 'residential'
-              ? 'home'
-              : step.returnTo === 'commercial'
-                ? 'storefront'
-                : undefined
-          }
-          fillOnly={Boolean(step.returnTo)}
+          initialPropertyKind={step.returnTo === 'residential' ? 'home' : 'storefront'}
+          fillOnly
         />
       ) : null}
 
@@ -491,7 +505,7 @@ export function ServiceQuoteApp({
         />
       ) : null}
 
-      {step.kind === 'tiles' || step.kind === 'spec' ? (
+      {step.kind === 'tiles' || step.kind === 'spec' || step.kind === 'approach' ? (
         <div className="mt-6 flex items-end justify-between gap-4">
           <div>
             <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-[var(--oasis-navy-muted)]">

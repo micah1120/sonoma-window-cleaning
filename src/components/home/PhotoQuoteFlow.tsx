@@ -21,6 +21,11 @@ import {
   parsePhotoAttachments,
   photoSlotLabel,
 } from '@/lib/quotePhotos'
+import {
+  applyCameraLens,
+  openCameraStream,
+  type CameraLens,
+} from '@/lib/photoQuoteCamera'
 import { captureVideoFrame, compressPhotoFile } from '@/lib/photoQuoteImage'
 import {
   computeEstimate,
@@ -75,6 +80,8 @@ export function PhotoQuoteFlow({
   const [activeSlot, setActiveSlot] = useState<PhotoSlotId>('front')
   const [cameraError, setCameraError] = useState('')
   const [cameraReady, setCameraReady] = useState(false)
+  const [cameraLens, setCameraLens] = useState<CameraLens>('wide')
+  const [wideCameraAvailable, setWideCameraAvailable] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [analyzeLabel, setAnalyzeLabel] = useState('')
   const [analyzeSeconds, setAnalyzeSeconds] = useState(0)
@@ -86,19 +93,25 @@ export function PhotoQuoteFlow({
   const streamRef = useRef<MediaStream | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const dragDepthRef = useRef(0)
-  const analyzeAbortRef = useRef<AbortController | null>(null)
+  const photosRef = useRef<CapturedPhoto[]>([])
+  const propertyKindRef = useRef<PhotoPropertyKind | null>(initialPropertyKind ?? null)
+  const analysisJobsRef = useRef(new Map<string, Promise<CapturedPhoto>>())
+  const analysisAbortRef = useRef(new Map<string, AbortController>())
+  const analyzeWaitRef = useRef<AbortController | null>(null)
 
   const slots = propertyKind ? photoSlotsFor(propertyKind) : []
   const photoReady = photos.length > 0
   const jobPhoto = frontQuotePhoto(parsePhotoAttachments(photos))
   const result = useMemo(() => (input ? computeEstimate(input) : null), [input])
+  const pendingPhotoCount = photos.filter((photo) => !photo.analysis && !photo.error).length
 
   useEffect(() => {
     setAnalyzing(false)
     setAnalyzeLabel('')
     setAnalyzeSeconds(0)
     return () => {
-      analyzeAbortRef.current?.abort()
+      analyzeWaitRef.current?.abort()
+      abortAllPhotoAnalysis()
       stopCamera()
     }
   }, [])
@@ -149,7 +162,7 @@ export function PhotoQuoteFlow({
     setCameraReady(false)
   }
 
-  async function startCamera() {
+  async function startCamera(lens: CameraLens = cameraLens) {
     setCameraError('')
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError('This browser cannot open the camera. Upload photos from your library instead.')
@@ -158,14 +171,23 @@ export function PhotoQuoteFlow({
     }
     try {
       stopCamera()
-      const stream = await openCameraStream()
+      const stream = await openCameraStream(lens)
+      const applied = await applyCameraLens(stream, lens)
       streamRef.current = stream
+      setWideCameraAvailable(applied.wide)
+      if (lens === 'wide' && !applied.wide) setCameraLens('standard')
       setCameraEpoch((value) => value + 1)
       setStep('capture')
     } catch (error) {
       setCameraError(cameraErrorMessage(error))
       setStep('capture')
     }
+  }
+
+  async function chooseCameraLens(lens: CameraLens) {
+    setCameraLens(lens)
+    if (!cameraReady) return
+    await startCamera(lens)
   }
 
   function remainingPhotoRoom(slot: PhotoSlotId, current: CapturedPhoto[]) {
@@ -178,24 +200,116 @@ export function PhotoQuoteFlow({
     return Math.max(0, MAX_QUOTE_PHOTOS - current.length)
   }
 
+  function abortPhotoAnalysis(photoId: string) {
+    analysisAbortRef.current.get(photoId)?.abort()
+    analysisAbortRef.current.delete(photoId)
+    analysisJobsRef.current.delete(photoId)
+  }
+
+  function abortAllPhotoAnalysis() {
+    for (const photoId of [...analysisAbortRef.current.keys()]) abortPhotoAnalysis(photoId)
+  }
+
+  function replacePhotos(next: CapturedPhoto[]) {
+    photosRef.current = next
+    setPhotos(next)
+  }
+
+  async function analyzeCapturedPhoto(
+    photo: CapturedPhoto,
+    kind: PhotoPropertyKind,
+  ): Promise<CapturedPhoto> {
+    const controller = new AbortController()
+    analysisAbortRef.current.set(photo.id, controller)
+    const timeout = window.setTimeout(() => controller.abort(), 120_000)
+    try {
+      const response = await fetch('/api/photo-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image: photo.dataUrl,
+          propertyKind: kind,
+          slot: photo.slot,
+        }),
+        signal: controller.signal,
+      })
+      const body = (await response.json()) as {
+        ok?: boolean
+        message?: string
+        analysis?: PhotoSideAnalysis
+      }
+      if (!response.ok || !body.analysis) {
+        return {
+          ...photo,
+          analysis: undefined,
+          error: body.message ?? 'This photo could not be analyzed.',
+        }
+      }
+      return { ...photo, analysis: body.analysis, error: undefined }
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return { ...photo, error: 'Counting took too long or was stopped. Try again with the photos.' }
+      }
+      return {
+        ...photo,
+        error: error instanceof Error ? error.message : 'This photo could not be analyzed.',
+      }
+    } finally {
+      window.clearTimeout(timeout)
+      if (analysisAbortRef.current.get(photo.id) === controller) {
+        analysisAbortRef.current.delete(photo.id)
+      }
+    }
+  }
+
+  function ensurePhotoAnalysis(photo: CapturedPhoto, kind: PhotoPropertyKind) {
+    const latest = photosRef.current.find((item) => item.id === photo.id) ?? photo
+    if (latest.analysis) return Promise.resolve(latest)
+    const existing = analysisJobsRef.current.get(photo.id)
+    if (existing) return existing
+    const job = analyzeCapturedPhoto(latest, kind).then((result) => {
+      if (analysisJobsRef.current.get(photo.id) !== job) return result
+      analysisJobsRef.current.delete(photo.id)
+      if (!photosRef.current.some((item) => item.id === photo.id)) return result
+      replacePhotos(
+        photosRef.current.map((item) => (item.id === photo.id ? result : item)),
+      )
+      return result
+    })
+    analysisJobsRef.current.set(photo.id, job)
+    return job
+  }
+
   function addPhoto(slot: PhotoSlotId, dataUrl: string) {
     const slotConfig = slots.find((item) => item.id === slot)
-    setPhotos((current) => {
-      const nextPhoto: CapturedPhoto = {
-        id: `${slot}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-        slot,
-        dataUrl,
+    const current = photosRef.current
+    const nextPhoto: CapturedPhoto = {
+      id: `${slot}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      slot,
+      dataUrl,
+    }
+    let next = current
+    if (!slotConfig?.allowMultiple) {
+      const withoutSlot = current.filter((photo) => photo.slot !== slot)
+      if (withoutSlot.length === current.length && current.length >= MAX_QUOTE_PHOTOS) {
+        return
       }
-      if (!slotConfig?.allowMultiple) {
-        const withoutSlot = current.filter((photo) => photo.slot !== slot)
-        if (withoutSlot.length === current.length && current.length >= MAX_QUOTE_PHOTOS) {
-          return current
-        }
-        return [...withoutSlot, nextPhoto]
+      for (const photo of current) {
+        if (photo.slot === slot) abortPhotoAnalysis(photo.id)
       }
-      if (current.length >= MAX_QUOTE_PHOTOS) return current
-      return [...current, nextPhoto]
-    })
+      next = [...withoutSlot, nextPhoto]
+    } else {
+      if (current.length >= MAX_QUOTE_PHOTOS) return
+      next = [...current, nextPhoto]
+    }
+    replacePhotos(next)
+    const kind = propertyKindRef.current
+    if (kind) void ensurePhotoAnalysis(nextPhoto, kind)
+  }
+
+  function removePhoto(photoId: string) {
+    abortPhotoAnalysis(photoId)
+    replacePhotos(photosRef.current.filter((photo) => photo.id !== photoId))
   }
 
   async function onPickFiles(files: FileList | File[] | null) {
@@ -267,8 +381,9 @@ export function PhotoQuoteFlow({
   }
 
   function cancelAnalyze() {
-    analyzeAbortRef.current?.abort()
-    analyzeAbortRef.current = null
+    analyzeWaitRef.current?.abort()
+    analyzeWaitRef.current = null
+    abortAllPhotoAnalysis()
     setAnalyzing(false)
     setAnalyzeLabel('')
     setAnalyzeSeconds(0)
@@ -277,47 +392,28 @@ export function PhotoQuoteFlow({
 
   async function analyzePhotos() {
     if (!propertyKind || !photoReady) return
-    analyzeAbortRef.current?.abort()
+    analyzeWaitRef.current?.abort()
     const controller = new AbortController()
-    analyzeAbortRef.current = controller
+    analyzeWaitRef.current = controller
     setAnalyzing(true)
     setAnalyzeSeconds(0)
     setCameraError('')
-    const analyzed: CapturedPhoto[] = []
+    const snapshot = photosRef.current
+    setAnalyzeLabel(
+      snapshot.length === 1 ? 'Reading 1 photo' : `Reading ${snapshot.length} photos`,
+    )
     try {
-      for (const [index, photo] of photos.entries()) {
-        setAnalyzeLabel(`Reading photo ${index + 1} of ${photos.length}`)
-        const timeout = window.setTimeout(() => controller.abort(), 120_000)
-        let response: Response
-        try {
-          response = await fetch('/api/photo-quote', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              image: photo.dataUrl,
-              propertyKind,
-              slot: photo.slot,
-            }),
-            signal: controller.signal,
-          })
-        } finally {
-          window.clearTimeout(timeout)
-        }
-        const body = (await response.json()) as {
-          ok?: boolean
-          message?: string
-          analysis?: PhotoSideAnalysis
-        }
-        if (!response.ok || !body.analysis) {
-          analyzed.push({
-            ...photo,
-            error: body.message ?? 'This photo could not be analyzed.',
-          })
-          continue
-        }
-        analyzed.push({ ...photo, analysis: body.analysis, error: undefined })
+      const analyzed = await Promise.all(
+        snapshot.map((photo) => {
+          if (photo.error) abortPhotoAnalysis(photo.id)
+          return ensurePhotoAnalysis(photo, propertyKind)
+        }),
+      )
+      if (controller.signal.aborted) {
+        setCameraError('Counting took too long or was stopped. Try again with the photos.')
+        return
       }
-      setPhotos(analyzed)
+      replacePhotos(analyzed)
       const sides = analyzed
         .map((photo) => photo.analysis)
         .filter((item): item is PhotoSideAnalysis => item != null)
@@ -346,7 +442,7 @@ export function PhotoQuoteFlow({
           : 'The photos could not be analyzed. Check your connection and try again.',
       )
     } finally {
-      if (analyzeAbortRef.current === controller) analyzeAbortRef.current = null
+      if (analyzeWaitRef.current === controller) analyzeWaitRef.current = null
       setAnalyzing(false)
       setAnalyzeLabel('')
     }
@@ -393,6 +489,7 @@ export function PhotoQuoteFlow({
               type="button"
               className={choiceClass}
               onClick={() => {
+                propertyKindRef.current = 'home'
                 setPropertyKind('home')
                 setStep('camera')
               }}
@@ -408,6 +505,7 @@ export function PhotoQuoteFlow({
               type="button"
               className={choiceClass}
               onClick={() => {
+                propertyKindRef.current = 'storefront'
                 setPropertyKind('storefront')
                 setStep('camera')
               }}
@@ -523,7 +621,10 @@ export function PhotoQuoteFlow({
           >
             <video
               ref={videoRef}
-              className={cn('aspect-[4/3] w-full object-cover', cameraReady ? 'block' : 'hidden')}
+              className={cn(
+                'mx-auto max-h-[min(70vh,560px)] w-full bg-[var(--oasis-navy)] object-contain',
+                cameraReady ? 'block' : 'hidden',
+              )}
               playsInline
               muted
               autoPlay
@@ -551,6 +652,9 @@ export function PhotoQuoteFlow({
           </div>
           {cameraReady ? (
             <p className="mt-2 font-sans text-xs text-[var(--oasis-navy-muted)]">
+              {cameraLens === 'wide'
+                ? 'Wide view is on, so more of the building fits in the photo.'
+                : '1x view is on. Switch to Wide if you need more of the building in frame.'}{' '}
               You can also drag and drop photos onto this side.
             </p>
           ) : null}
@@ -561,9 +665,7 @@ export function PhotoQuoteFlow({
                 <button
                   key={photo.id}
                   type="button"
-                  onClick={() =>
-                    setPhotos((current) => current.filter((item) => item.id !== photo.id))
-                  }
+                  onClick={() => removePhoto(photo.id)}
                   className="overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--oasis-navy)_12%,transparent)]"
                   aria-label="Remove photo"
                 >
@@ -578,8 +680,16 @@ export function PhotoQuoteFlow({
           ) : null}
           {analyzing ? (
             <p className="mt-3 font-sans text-sm text-[var(--oasis-navy)]">
-              {analyzeLabel}. Counting each framed pane, including transoms and door glass.
-              {analyzeSeconds > 0 ? ` ${analyzeSeconds}s` : ''} This can take about a minute.
+              {analyzeLabel}. Counting each pane, including transoms and door glass.
+              {analyzeSeconds > 0 ? ` ${analyzeSeconds}s` : ''}
+            </p>
+          ) : pendingPhotoCount > 0 ? (
+            <p className="mt-3 font-sans text-sm text-[var(--oasis-navy-muted)]">
+              Counting panes as photos are added.
+            </p>
+          ) : photos.some((photo) => photo.analysis) ? (
+            <p className="mt-3 font-sans text-sm text-[var(--oasis-navy-muted)]">
+              Pane count is ready. Add another photo or continue.
             </p>
           ) : null}
 
@@ -596,6 +706,36 @@ export function PhotoQuoteFlow({
           />
 
           <div className="mt-4 flex flex-wrap gap-2">
+            {cameraReady && wideCameraAvailable ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void chooseCameraLens('wide')}
+                  aria-pressed={cameraLens === 'wide'}
+                  className={cn(
+                    'rounded-full px-4 py-2.5 font-sans text-sm font-semibold',
+                    cameraLens === 'wide'
+                      ? 'bg-[var(--oasis-navy)] text-white'
+                      : 'border border-[var(--oasis-navy)] text-[var(--oasis-navy)]',
+                  )}
+                >
+                  Wide
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void chooseCameraLens('standard')}
+                  aria-pressed={cameraLens === 'standard'}
+                  className={cn(
+                    'rounded-full px-4 py-2.5 font-sans text-sm font-semibold',
+                    cameraLens === 'standard'
+                      ? 'bg-[var(--oasis-navy)] text-white'
+                      : 'border border-[var(--oasis-navy)] text-[var(--oasis-navy)]',
+                  )}
+                >
+                  1x
+                </button>
+              </>
+            ) : null}
             {cameraReady ? (
               <button
                 type="button"
@@ -781,30 +921,6 @@ export function PhotoQuoteFlow({
       ) : null}
     </div>
   )
-}
-
-async function openCameraStream() {
-  const attempts: MediaStreamConstraints[] = [
-    {
-      audio: false,
-      video: {
-        facingMode: { ideal: 'environment' },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-      },
-    },
-    { audio: false, video: { facingMode: { ideal: 'environment' } } },
-    { audio: false, video: true },
-  ]
-  let lastError: unknown
-  for (const constraints of attempts) {
-    try {
-      return await navigator.mediaDevices.getUserMedia(constraints)
-    } catch (error) {
-      lastError = error
-    }
-  }
-  throw lastError
 }
 
 function isImageFile(file: File) {

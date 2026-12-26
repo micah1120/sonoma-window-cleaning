@@ -95,6 +95,16 @@ describe('photo quote analysis parsing', () => {
       'other',
     )
     expect(slider.paneCount).toBe(2)
+
+    const withoutBox = parsePhotoSideAnalysis(
+      {
+        windowCount: 1,
+        paneCount: 2,
+        openings: [{ role: 'window', kind: 'double-hung', row: 'main', panes: 2 }],
+      },
+      'front',
+    )
+    expect(withoutBox.paneCount).toBe(2)
   })
 
   it('ignores blinds as obstructions', () => {

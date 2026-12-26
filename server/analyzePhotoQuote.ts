@@ -10,6 +10,77 @@ import {
 
 const MAX_IMAGE_CHARS = 3_500_000
 
+const photoWindowKinds = [
+  'double-hung',
+  'casement',
+  'slider',
+  'bay',
+  'garden',
+  'picture',
+  'arched',
+  'awning',
+  'french',
+  'grid',
+  'french-door',
+  'storefront',
+  'entry',
+  'partition',
+  'ribbon',
+  'transom',
+  'other',
+] as const
+
+const photoSurveySchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'windowCount',
+    'paneCount',
+    'stories',
+    'twoStoryWindows',
+    'looksFrench',
+    'openings',
+    'obstructions',
+    'notes',
+  ],
+  properties: {
+    windowCount: { type: 'integer', minimum: 0 },
+    paneCount: { type: 'integer', minimum: 0 },
+    stories: { type: 'integer', enum: [1, 2] },
+    twoStoryWindows: { type: 'boolean' },
+    looksFrench: { type: 'boolean' },
+    openings: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['role', 'kind', 'row', 'panes', 'blocked'],
+        properties: {
+          role: { type: 'string', enum: ['window', 'door'] },
+          kind: { type: 'string', enum: [...photoWindowKinds] },
+          row: { type: 'string', enum: ['upper', 'main'] },
+          panes: { type: 'integer', minimum: 1 },
+          blocked: { type: 'boolean' },
+        },
+      },
+    },
+    obstructions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'detail', 'windowsAffected'],
+        properties: {
+          kind: { type: 'string', enum: ['bush', 'tree', 'structure', 'other'] },
+          detail: { type: 'string' },
+          windowsAffected: { type: 'integer', minimum: 1 },
+        },
+      },
+    },
+    notes: { type: 'string' },
+  },
+}
+
 export type PhotoQuoteEnv = {
   apiKey?: string
   model?: string
@@ -108,6 +179,15 @@ async function requestVisionAnalysis(
     body: JSON.stringify({
       model: env.model?.trim() || 'grok-4.7',
       store: false,
+      reasoning: { effort: 'low' },
+      prompt_cache_key: 'sonoma-photo-quote-v3',
+      text: {
+        format: {
+          type: 'json_schema',
+          name: 'photo_pane_survey',
+          schema: photoSurveySchema,
+        },
+      },
       input: [
         {
           role: 'user',
