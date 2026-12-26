@@ -71,6 +71,49 @@ describe('photo quote analysis parsing', () => {
     expect(parsed.paneCount).toBe(6)
   })
 
+  it('counts a two-pane double-hung or slider as 2 panes', () => {
+    const doubleHung = parsePhotoSideAnalysis(
+      {
+        windowCount: 1,
+        paneCount: 1,
+        openings: [
+          { role: 'window', kind: 'double-hung', row: 'main', x: 0.2, y: 0.2, w: 0.3, h: 0.5, panes: 1 },
+        ],
+      },
+      'front',
+    )
+    expect(doubleHung.paneCount).toBe(2)
+
+    const slider = parsePhotoSideAnalysis(
+      {
+        windowCount: 1,
+        paneCount: 2,
+        openings: [
+          { role: 'window', kind: 'slider', row: 'main', x: 0.2, y: 0.2, w: 0.4, h: 0.4, panes: 2 },
+        ],
+      },
+      'other',
+    )
+    expect(slider.paneCount).toBe(2)
+  })
+
+  it('ignores blinds as obstructions', () => {
+    const parsed = parsePhotoSideAnalysis(
+      {
+        windowCount: 1,
+        paneCount: 2,
+        obstructions: [
+          { kind: 'other', detail: 'Horizontal blinds across the glass', windowsAffected: 1 },
+          { kind: 'bush', detail: 'Hedge at the sill', windowsAffected: 1 },
+        ],
+      },
+      'front',
+    )
+    expect(parsed.obstructions).toEqual([
+      { kind: 'bush', detail: 'Hedge at the sill', windowsAffected: 1 },
+    ])
+  })
+
   it('extracts the first JSON object from mixed text', () => {
     expect(extractJsonObject('Here you go {"windowCount":1} thanks')).toEqual({
       windowCount: 1,

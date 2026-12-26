@@ -67,7 +67,7 @@ export function PhotoQuoteFlow({
   initialPropertyKind,
   fillOnly = false,
 }: PhotoQuoteFlowProps) {
-  const [step, setStep] = useState<FlowStep>('overview')
+  const [step, setStep] = useState<FlowStep>(initialPropertyKind ? 'camera' : 'overview')
   const [propertyKind, setPropertyKind] = useState<PhotoPropertyKind | null>(
     initialPropertyKind ?? null,
   )
@@ -392,7 +392,10 @@ export function PhotoQuoteFlow({
             <button
               type="button"
               className={choiceClass}
-              onClick={() => setPropertyKind('home')}
+              onClick={() => {
+                setPropertyKind('home')
+                setStep('camera')
+              }}
               aria-pressed={propertyKind === 'home'}
             >
               <img src={serviceWindowIcons.residential} alt="" className={propertyIconClass} />
@@ -404,7 +407,10 @@ export function PhotoQuoteFlow({
             <button
               type="button"
               className={choiceClass}
-              onClick={() => setPropertyKind('storefront')}
+              onClick={() => {
+                setPropertyKind('storefront')
+                setStep('camera')
+              }}
               aria-pressed={propertyKind === 'storefront'}
             >
               <img src={serviceWindowIcons.commercial} alt="" className={propertyIconClass} />
@@ -459,7 +465,7 @@ export function PhotoQuoteFlow({
           </div>
           <button
             type="button"
-            onClick={() => setStep('overview')}
+            onClick={() => (initialPropertyKind ? onCancel() : setStep('overview'))}
             className="mt-4 font-sans text-sm text-[var(--oasis-navy-muted)]"
           >
             Back

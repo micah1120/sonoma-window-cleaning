@@ -368,11 +368,16 @@ function parseObstruction(value: unknown): PhotoObstruction | null {
     typeof row.detail === 'string' && row.detail.trim()
       ? row.detail.trim().slice(0, 180)
       : `${kind} blocking glass`
+  if (isBlindObstruction(kindRaw, detail)) return null
   return {
     kind,
     detail,
     windowsAffected: asInt(row.windowsAffected, 1) || 1,
   }
+}
+
+function isBlindObstruction(kind: string, detail: string) {
+  return /\b(blind|blinds|shade|shades|shutter|shutters)\b/i.test(`${kind} ${detail}`)
 }
 
 export function extractJsonObject(text: string): unknown {
@@ -408,7 +413,9 @@ export function parsePhotoSideAnalysis(
     ? openingPanes
     : Math.max(asInt(row.windowCount), typeWindows)
   const paneCount = openings.length
-    ? openingPanes
+    ? looksFrench
+      ? openingPanes
+      : Math.max(openingPanes, asInt(row.paneCount, openingPanes))
     : looksFrench
       ? Math.max(windowCount, typePanes || windowCount)
       : Math.max(windowCount, asInt(row.paneCount, windowCount), typePanes)
@@ -442,10 +449,11 @@ export function parsePhotoOpenings(value: unknown): PhotoOpening[] {
     const kind = normalizeWindowKind(row.kind ?? row.type ?? row.label)
     const role: PhotoOpeningRole =
       row.role === 'door' || kind === 'entry' || kind === 'french-door' ? 'door' : 'window'
-    const panes = Math.max(
+    const listedPanes = Math.max(
       1,
       asInt(row.panes ?? row.paneCount ?? row.leaves, role === 'door' && isDoubleDoor(row) ? 2 : 1),
     )
+    const panes = paneCountForOpening(kind, listedPanes)
     const rowName = String(row.row ?? row.band ?? row.floor ?? '').toLowerCase()
     openings.push({
       role,
@@ -455,7 +463,7 @@ export function parsePhotoOpenings(value: unknown): PhotoOpening[] {
       y: asUnit(row.y, rowName.includes('upper') || rowName.includes('transom') ? 0.04 : 0.28),
       w: Math.max(0.04, asUnit(row.w ?? row.width, 0.16)),
       h: Math.max(0.04, asUnit(row.h ?? row.height, role === 'door' ? 0.62 : 0.22)),
-      panes: kind === 'french' || kind === 'grid' ? 1 : panes,
+      panes,
       blocked: row.blocked === true,
     })
   }
@@ -475,6 +483,12 @@ function windowTypesFromOpenings(openings: PhotoOpening[]): PhotoWindowTypeCount
 function isDoubleDoor(row: Record<string, unknown>) {
   const label = `${row.kind ?? ''} ${row.type ?? ''} ${row.label ?? ''} ${row.role ?? ''}`.toLowerCase()
   return /\bdouble\b/.test(label) || asInt(row.leaves, 0) >= 2
+}
+
+function paneCountForOpening(kind: PhotoWindowKind, listedPanes: number) {
+  if (kind === 'french' || kind === 'grid') return 1
+  if ((kind === 'double-hung' || kind === 'slider') && listedPanes < 2) return 2
+  return listedPanes
 }
 
 function asUnit(value: unknown, fallback: number) {
@@ -556,12 +570,14 @@ Analyze this ${slot} photo and return JSON only, with no markdown.
 Survey method, used for every photo:
 1. Read the facade as a measured elevation, left to right and top to bottom.
 2. Split the glass into bands: upper/transom band, main band, and door band.
-3. Count every framed glass unit once. A framed unit is one window, one transom, one sidelight, or one glass door leaf.
-4. Do not skip glass just because it sits above the doors or above the main windows. Transoms and clerestory panes count.
-5. Count each glass door leaf. Double glass doors count as 2.
-6. Count the windows on each side of the doors.
-7. Do not count muntin squares, colonial grids, or interior grids as extra windows. Those stay 1 whole pane.
-8. Totals must match the openings list. The drawing and the quote both come from that list.
+3. Count every pane of glass. A pane is one sash or one sheet of glass a cleaner would wipe, not one framed window set.
+4. A double-hung with an upper and lower sash is 2 panes. A slider with two sashes is 2 panes. Two windows side by side are 2 panes.
+5. Do not skip glass just because it sits above the doors or above the main windows. Transoms and clerestory panes count.
+6. Count each glass door leaf. Double glass doors count as 2.
+7. Count the windows on each side of the doors.
+8. Do not count muntin squares, colonial grids, interior grids, or blind slats as extra panes. French grids stay 1 whole pane. The meeting rail of a double-hung is not a French grid.
+9. Ignore blinds, shades, and shutters. Horizontal or vertical blind lines are not panes and not obstructions.
+10. Totals must match the openings list. The quote comes from that list.
 
 Example of the reasoning, not a template to copy:
 - 3 transoms across the top
@@ -571,7 +587,7 @@ Example of the reasoning, not a template to copy:
 Residential quotes price each window at $12 outside. Inside glass is $8 per window.
 Commercial quotes price each counted glass unit as a pane.
 Identify whether the glass is single-story or two-story. A transom band on a one-story storefront is still one story.
-Flag any glass blocked by a bush, tree, structure, vehicle, sign, snow pile, or other object.
+Flag any glass blocked by a bush, tree, structure, vehicle, sign, snow pile, or other object. Ignore blinds, shades, and shutters.
 
 Return exactly this shape:
 {
@@ -590,7 +606,8 @@ Openings:
 - List every counted glass unit, or one double-door opening with panes 2.
 - x, y, w, h are 0 to 1 positions on this side of the building, origin top-left.
 - row is upper for transoms or second-story glass, otherwise main.
-- panes is usually 1. Double glass doors use panes 2. Bay faces may use panes greater than 1.
+- panes is the number of glass sashes in that opening. Double-hung and slider openings usually use panes 2. Double glass doors use panes 2. Bay faces may use panes greater than 1.
+- One framed window set with two panes must use panes 2, not panes 1.
 
 Window types:
 - french: any window that looks French, with small squares, muntins, colonial grids, or similar divisions. Count each of those windows as 1 whole pane.
@@ -599,19 +616,24 @@ Window types:
 - transom: glass above a door or window. Count each framed transom pane.
 - entry or french-door: glass doors. Count each leaf.
 - storefront, partition, ribbon: commercial glass.
-- double-hung, casement, slider, picture, arched, awning: use these when they match.
+- double-hung: upper and lower sash. Count 2 panes unless the photo clearly shows a different sash count.
+- slider: count each sliding sash. A two-sash slider is 2 panes.
+- casement, picture, arched, awning: use these when they match. A picture window is usually 1 pane.
 - other: only if none of the types fit.
 
 French pane rule:
 - If a window looks French, set looksFrench to true and kind to french.
 - Count that window as 1 whole pane, even if you see many small squares.
 - Do not try to decide whether the lines are true divided lites or interior grids.
+- Do not mark a double-hung or slider as French just because it has two sashes or a meeting rail.
 
 Rules:
 - Count only glass visible in this photo. Do not invent hidden sides.
+- paneCount must equal the sum of opening panes.
 - windowCount and paneCount must equal the sum of opening panes.
 - For french windows, paneCount equals windowCount.
 - If a window is partly blocked, still count it and list the obstruction.
+- Do not list blinds, shades, or shutters as obstructions.
 - If you see two rows of occupied windows or upper-story glass, set stories to 2 and twoStoryWindows to true.
 - If this is not a building photo, set counts to 0 and explain in notes.
 - Keep notes short, and mention the band-by-band count.`
