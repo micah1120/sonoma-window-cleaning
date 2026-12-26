@@ -138,7 +138,7 @@ export const RESIDENTIAL_POST_CONSTRUCTION_RATE = 0.5
 /** Minimum outside subtotal for a commercial window visit. */
 export const COMMERCIAL_OUTSIDE_MIN_TOTAL = 25
 export const COMMERCIAL_PER_PANE_MIN = 1
-export const COMMERCIAL_PER_PANE_MAX = 3
+export const COMMERCIAL_PER_PANE_MAX = 5
 /** Inside add-on: this share of the current outside subtotal (low and high bands). */
 export const COMMERCIAL_INSIDE_OF_OUTSIDE_RATE = 0.7
 /** Post-construction add-on: outside subtotal plus 50%. */

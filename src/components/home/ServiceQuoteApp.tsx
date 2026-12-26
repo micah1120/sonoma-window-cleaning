@@ -328,7 +328,7 @@ export function ServiceQuoteApp({
         (step.serviceId === 'commercial' && photoQuote.propertyKind === 'storefront')) ? (
         <p className="mt-3 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
           Photo count: {photoQuote.paneCount} panes · {photoQuote.stories}-story
-          {photoQuote.propertyKind === 'home' ? ' · $12 per pane' : ' · $1–$3 per pane'}.
+          {photoQuote.propertyKind === 'home' ? ' · $12 per pane' : ' · $1–$5 per pane'}.
           {photoQuote.frenchPaneNotice ? ` ${photoQuote.frenchPaneNotice}` : ''}
           {photoQuote.obstructionNotice ? ` ${photoQuote.obstructionNotice}` : ''}
         </p>

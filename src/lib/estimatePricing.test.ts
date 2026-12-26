@@ -47,7 +47,7 @@ describe('estimate input helpers', () => {
 })
 
 describe('computeEstimate', () => {
-  it('quotes commercial panes as a $1–$3 range for the count entered', () => {
+  it('quotes commercial panes as a $1–$5 range for the count entered', () => {
     const belowMin = computeEstimate({
       ...defaultEstimateInput,
       services: {

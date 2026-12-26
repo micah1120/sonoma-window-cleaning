@@ -831,7 +831,7 @@ export function PhotoQuoteFlow({
           <p className="mt-3 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
             {propertyKind === 'home'
               ? 'Residential photo quote: $12 per pane. Inside glass is $8 per pane.'
-              : 'Storefront photo quote: $1–$3 per pane outside ($25 minimum). Interior glass is quoted with your outside total.'}
+              : 'Storefront photo quote: $1–$5 per pane outside ($25 minimum). Interior glass is quoted with your outside total.'}
             {(propertyKind === 'home' ? input.residentialPanes : input.commercialPanes) === 0
               ? ' Go back and count the photos again to finish this quote.'
               : summary.twoStoryWindows
