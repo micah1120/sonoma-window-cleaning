@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, LayoutGrid, SolarPanel, Square } from 'lucide-react'
+import { CalendarDays, Camera, LayoutGrid, SolarPanel, Square } from 'lucide-react'
 
 import { EstimateQuoteFields } from '@/components/home/EstimateQuoteFields'
+import { PhotoQuoteFlow } from '@/components/home/PhotoQuoteFlow'
 import { QuoteCustomerStep } from '@/components/home/QuoteCustomerStep'
 import {
   bookNowSelectorStroke,
@@ -19,6 +20,8 @@ import {
   type ServiceId,
 } from '@/lib/estimatePricing'
 import { oasisChipActive, oasisChipIdle } from '@/components/home/oasis-ui'
+import { type PhotoQuoteSummary } from '@/lib/photoQuote'
+import type { QuotePhotoQuotePayload } from '@/lib/quoteSubmission'
 import { cn } from '@/lib/utils'
 
 type ServiceQuoteAppProps = {
@@ -29,12 +32,13 @@ type ServiceQuoteAppProps = {
   onSubmitted?: (result: { customerEmailed: boolean }) => void
 }
 
-type QuoteMode = 'single' | 'multi'
+type QuoteMode = 'single' | 'multi' | 'photo'
 
 type QuoteStep =
   | { kind: 'mode' }
   | { kind: 'tiles' }
   | { kind: 'spec'; serviceId: ServiceId }
+  | { kind: 'photo'; returnTo?: ServiceId }
   | { kind: 'details' }
 
 const noServices: EstimateInput['services'] = {
@@ -102,6 +106,8 @@ export function ServiceQuoteApp({
     if (dialog instanceof HTMLElement) dialog.scrollTop = 0
   }, [id, step])
   const [order, setOrder] = useState<ServiceId[]>(initialService ? [initialService] : [])
+  const [photoQuote, setPhotoQuote] = useState<QuotePhotoQuotePayload | null>(null)
+  const [photoComments, setPhotoComments] = useState('')
   const result = useMemo(() => computeEstimate(input), [input])
   const hasService = order.length > 0
   const screensOnly =
@@ -115,7 +121,63 @@ export function ServiceQuoteApp({
     setMode(next)
     setOrder([])
     setInput(clearedInput())
-    setStep({ kind: 'tiles' })
+    setPhotoQuote(null)
+    setPhotoComments('')
+    setStep(next === 'photo' ? { kind: 'photo' } : { kind: 'tiles' })
+  }
+
+  function startPhotoCount(serviceId: ServiceId) {
+    if (serviceId !== 'commercial' && serviceId !== 'residential') return
+    setStep({ kind: 'photo', returnTo: serviceId })
+  }
+
+  function finishPhotoQuote(payload: {
+    input: EstimateInput
+    summary: PhotoQuoteSummary
+    comments: string
+    includePhotos: boolean
+    photos: { slot: string; dataUrl: string }[]
+  }) {
+    const photoPayload = {
+      propertyKind: payload.summary.propertyKind,
+      windowCount: payload.summary.windowCount,
+      paneCount: payload.summary.paneCount,
+      stories: payload.summary.stories,
+      twoStoryWindows: payload.summary.twoStoryWindows,
+      windowTypes: payload.summary.windowTypes,
+      frenchPaneNotice: payload.summary.frenchPaneNotice,
+      obstructionNotice: payload.summary.obstructionNotice,
+      svg: payload.summary.svg,
+      includePhotos: payload.includePhotos,
+      photos: payload.photos,
+    }
+    setPhotoQuote(photoPayload)
+    setPhotoComments(payload.comments)
+    if (step.kind === 'photo' && step.returnTo) {
+      setInput((current) =>
+        payload.summary.propertyKind === 'home'
+          ? {
+              ...current,
+              residentialPanes: payload.input.residentialPanes,
+              residentialInside: payload.input.residentialInside,
+              residentialWaterStain: payload.input.residentialWaterStain,
+              residentialWaterStainPanes: payload.input.residentialWaterStainPanes,
+              residentialPostConstruction: payload.input.residentialPostConstruction,
+            }
+          : {
+              ...current,
+              commercialPanes: payload.input.commercialPanes,
+              commercialSide: payload.input.commercialSide,
+              commercialPostConstruction: payload.input.commercialPostConstruction,
+              serviceFrequency: payload.input.serviceFrequency,
+            },
+      )
+      setStep({ kind: 'spec', serviceId: step.returnTo })
+      return
+    }
+    setInput(payload.input)
+    setOrder([payload.summary.propertyKind === 'home' ? 'residential' : 'commercial'])
+    setStep({ kind: 'details' })
   }
 
   function chooseSingle(serviceId: ServiceId) {
@@ -136,6 +198,8 @@ export function ServiceQuoteApp({
     setMode(null)
     setOrder([])
     setInput(clearedInput())
+    setPhotoQuote(null)
+    setPhotoComments('')
     setStep({ kind: 'mode' })
   }
 
@@ -154,6 +218,10 @@ export function ServiceQuoteApp({
       return
     }
     if (step.kind === 'details') {
+      if (mode === 'photo') {
+        setStep({ kind: 'photo' })
+        return
+      }
       const last = order[order.length - 1]
       if (last) setStep({ kind: 'spec', serviceId: last })
     }
@@ -181,8 +249,7 @@ export function ServiceQuoteApp({
     (step.kind === 'spec' && specIsReady)
   const continueLabel =
     step.kind === 'spec' && specIndex < order.length - 1 ? 'Next' : 'Continue'
-
-  let instructions = 'Is this quote for one service, or more than one?'
+  let instructions = 'Choose a photo quote, one service, or more than one.'
   if (step.kind === 'tiles' && mode === 'single') instructions = 'Choose a service.'
   if (step.kind === 'tiles' && mode === 'multi') {
     instructions = 'Choose each service, then continue. Setup follows the order you pick them.'
@@ -191,6 +258,11 @@ export function ServiceQuoteApp({
     instructions = mode === 'multi'
       ? `${activeService.label} · ${specIndex + 1} of ${order.length}`
       : activeService.title
+  }
+  if (step.kind === 'photo') {
+    instructions = step.returnTo
+      ? 'Photograph the building and we will fill in the pane count.'
+      : 'Photograph the building and we will count each pane for your quote.'
   }
   if (step.kind === 'details') {
     instructions = 'Add your details, then download or send the work order.'
@@ -230,22 +302,59 @@ export function ServiceQuoteApp({
         {instructions}
       </p>
 
+      {step.kind === 'spec' &&
+      (step.serviceId === 'commercial' || step.serviceId === 'residential') ? (
+        <button
+          type="button"
+          className={`${choiceClass} mt-5 w-full`}
+          onClick={() => startPhotoCount(step.serviceId)}
+        >
+          <Camera className="size-7" strokeWidth={1.5} aria-hidden />
+          <span className="mt-3 block font-sans text-base font-semibold">Photo quote</span>
+          <span className="mt-1 block font-sans text-sm text-current/70">
+            {step.serviceId === 'residential'
+              ? 'Snap the home. We count each pane and fill in the pane count.'
+              : 'Snap the storefront. We count each pane and fill in the pane count.'}
+          </span>
+        </button>
+      ) : null}
+
+      {step.kind === 'spec' && photoQuote &&
+      ((step.serviceId === 'residential' && photoQuote.propertyKind === 'home') ||
+        (step.serviceId === 'commercial' && photoQuote.propertyKind === 'storefront')) ? (
+        <p className="mt-3 font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
+          Photo count: {photoQuote.paneCount} panes · {photoQuote.stories}-story
+          {photoQuote.propertyKind === 'home' ? ' · $12 per pane' : ' · $1–$3 per pane'}.
+          {photoQuote.frenchPaneNotice ? ` ${photoQuote.frenchPaneNotice}` : ''}
+          {photoQuote.obstructionNotice ? ` ${photoQuote.obstructionNotice}` : ''}
+        </p>
+      ) : null}
+
       {step.kind === 'mode' ? (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <button type="button" className={choiceClass} onClick={() => chooseMode('single')}>
-            <Square className="size-7" strokeWidth={1.5} aria-hidden />
-            <span className="mt-3 block font-sans text-base font-semibold">One service</span>
+        <div className="mt-6 grid gap-3">
+          <button type="button" className={choiceClass} onClick={() => chooseMode('photo')}>
+            <Camera className="size-7" strokeWidth={1.5} aria-hidden />
+            <span className="mt-3 block font-sans text-base font-semibold">Photo quote</span>
             <span className="mt-1 block font-sans text-sm text-current/70">
-              Pick a service and set its details.
+              Snap your home or storefront. We count each pane and build the quote.
             </span>
           </button>
-          <button type="button" className={choiceClass} onClick={() => chooseMode('multi')}>
-            <LayoutGrid className="size-7" strokeWidth={1.5} aria-hidden />
-            <span className="mt-3 block font-sans text-base font-semibold">More than one</span>
-            <span className="mt-1 block font-sans text-sm text-current/70">
-              Choose several, then set each one in turn.
-            </span>
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button type="button" className={choiceClass} onClick={() => chooseMode('single')}>
+              <Square className="size-7" strokeWidth={1.5} aria-hidden />
+              <span className="mt-3 block font-sans text-base font-semibold">One service</span>
+              <span className="mt-1 block font-sans text-sm text-current/70">
+                Pick a service and set its details.
+              </span>
+            </button>
+            <button type="button" className={choiceClass} onClick={() => chooseMode('multi')}>
+              <LayoutGrid className="size-7" strokeWidth={1.5} aria-hidden />
+              <span className="mt-3 block font-sans text-base font-semibold">More than one</span>
+              <span className="mt-1 block font-sans text-sm text-current/70">
+                Choose several, then set each one in turn.
+              </span>
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -344,11 +453,42 @@ export function ServiceQuoteApp({
           onChange={setInput}
           variant="overlay"
           serviceId={step.serviceId}
+          lockPaneCount={Boolean(
+            photoQuote &&
+              ((step.serviceId === 'residential' && photoQuote.propertyKind === 'home') ||
+                (step.serviceId === 'commercial' && photoQuote.propertyKind === 'storefront')),
+          )}
+        />
+      ) : null}
+
+      {step.kind === 'photo' ? (
+        <PhotoQuoteFlow
+          onCancel={() =>
+            step.returnTo
+              ? setStep({ kind: 'spec', serviceId: step.returnTo })
+              : resetQuote()
+          }
+          onReady={finishPhotoQuote}
+          initialPropertyKind={
+            step.returnTo === 'residential'
+              ? 'home'
+              : step.returnTo === 'commercial'
+                ? 'storefront'
+                : undefined
+          }
+          fillOnly={Boolean(step.returnTo)}
         />
       ) : null}
 
       {step.kind === 'details' && showTotal ? (
-        <QuoteCustomerStep input={input} result={result} onBack={goBack} onSubmitted={onSubmitted} />
+        <QuoteCustomerStep
+          input={input}
+          result={result}
+          onBack={goBack}
+          onSubmitted={onSubmitted}
+          photoQuote={photoQuote ?? undefined}
+          photoQuoteComments={photoComments || undefined}
+        />
       ) : null}
 
       {step.kind === 'tiles' || step.kind === 'spec' ? (

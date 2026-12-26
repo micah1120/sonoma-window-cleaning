@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { PhotoIncludeChoice } from '@/components/home/PhotoIncludeChoice'
 import { siteConfig } from '@/config/site'
 import {
   formatEstimateTotal,
@@ -8,7 +9,13 @@ import {
   type EstimateInput,
   type EstimateResult,
 } from '@/lib/estimatePricing'
-import { parseQuoteCustomer, quoteFieldMessage, type QuoteCustomer } from '@/lib/quoteSubmission'
+import {
+  parseQuoteCustomer,
+  quoteFieldMessage,
+  type QuoteCustomer,
+  type QuotePhotoQuotePayload,
+} from '@/lib/quoteSubmission'
+import { frontQuotePhoto, parsePhotoAttachments, photosForSubmission } from '@/lib/quotePhotos'
 import { renderWorkOrderHtml } from '@/lib/workOrder'
 import { cn } from '@/lib/utils'
 
@@ -27,10 +34,22 @@ type QuoteCustomerStepProps = {
   result: EstimateResult
   onBack: () => void
   onSubmitted?: (result: { customerEmailed: boolean }) => void
+  photoQuote?: QuotePhotoQuotePayload
+  photoQuoteComments?: string
 }
 
-export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteCustomerStepProps) {
-  const [customer, setCustomer] = useState<QuoteCustomer>(emptyCustomer)
+export function QuoteCustomerStep({
+  input,
+  result,
+  onBack,
+  onSubmitted,
+  photoQuote,
+  photoQuoteComments,
+}: QuoteCustomerStepProps) {
+  const [customer, setCustomer] = useState<QuoteCustomer>({
+    ...emptyCustomer,
+    comments: photoQuoteComments ?? '',
+  })
   const [honeypot, setHoneypot] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -45,6 +64,8 @@ export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteC
   })
   const [showFieldErrors, setShowFieldErrors] = useState(false)
   const previewFrame = useRef<HTMLIFrameElement>(null)
+  const availablePhotos = parsePhotoAttachments(photoQuote?.photos)
+  const submittedPhotos = photosForSubmission(availablePhotos.length > 0, availablePhotos)
 
   const selectedServices = siteConfig.services.filter((item) => input.services[item.id])
   const service = selectedServices[0]
@@ -71,6 +92,15 @@ export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteC
     return parsed.data
   }
 
+  function submissionPhotoQuote() {
+    if (!photoQuote) return undefined
+    return {
+      ...photoQuote,
+      includePhotos: submittedPhotos.length > 0,
+      photos: submittedPhotos,
+    }
+  }
+
   function printWorkOrder() {
     const parsed = readyCustomer()
     if (!parsed || !service) return
@@ -87,6 +117,17 @@ export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteC
             note: line.note,
           })),
           reference,
+          photoQuoteNote: [
+            photoQuote ? `${photoQuote.paneCount} panes` : null,
+            photoQuote?.frenchPaneNotice,
+            photoQuote?.obstructionNotice,
+            submittedPhotos.length > 0
+              ? 'Photos included to help give a general overall impression of the job type.'
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+          photos: submittedPhotos,
         },
         logoUrl,
         { toolbar: false },
@@ -122,7 +163,8 @@ export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteC
             amount: formatLineAmount(line),
             note: line.note,
           })),
-          estimateInput: input,
+          estimateInput: photoQuote ? { ...input, photoQuote: submissionPhotoQuote() } : input,
+          photoQuote: submissionPhotoQuote(),
           companyWebsite: honeypot,
         }),
       })
@@ -166,6 +208,36 @@ export function QuoteCustomerStep({ input, result, onBack, onSubmitted }: QuoteC
       <p className="font-sans text-sm leading-relaxed text-[var(--oasis-navy-muted)]">
         {serviceLabel} · {quoteDisplay}. Download a copy, or submit the work order PDF to admin@sonomawindowcleaning.com.
       </p>
+      {photoQuote ? (
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--oasis-navy)_12%,transparent)] bg-[var(--oasis-surface)] p-3">
+          {frontQuotePhoto(availablePhotos) ? (
+            <figure className="mb-3 overflow-hidden rounded-xl">
+              <img
+                src={frontQuotePhoto(availablePhotos)?.dataUrl}
+                alt={photoQuote.propertyKind === 'home' ? 'Front of the home' : 'Front of the storefront'}
+                className="aspect-[4/3] w-full object-cover"
+              />
+              <figcaption className="mt-2 font-sans text-xs text-[var(--oasis-navy-muted)]">
+                Job image · {photoQuote.propertyKind === 'home' ? 'Home front' : 'Storefront front'}
+              </figcaption>
+            </figure>
+          ) : null}
+          <p className="font-sans text-sm text-[var(--oasis-ink)]">
+            {photoQuote.paneCount} {photoQuote.paneCount === 1 ? 'pane' : 'panes'} · {photoQuote.stories}-story
+          </p>
+          {photoQuote.frenchPaneNotice ? (
+            <p className="mt-2 font-sans text-sm leading-relaxed text-[var(--oasis-ink)]">
+              {photoQuote.frenchPaneNotice}
+            </p>
+          ) : null}
+          {photoQuote.obstructionNotice ? (
+            <p className="mt-2 font-sans text-sm leading-relaxed text-[var(--oasis-ink)]">
+              {photoQuote.obstructionNotice}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <PhotoIncludeChoice photos={availablePhotos} />
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field

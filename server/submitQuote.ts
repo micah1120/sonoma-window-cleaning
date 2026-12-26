@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer'
 
+import { parsePhotoWindowTypes } from '../src/lib/photoQuote.ts'
+import { parsePhotoAttachments, photoSlotLabel } from '../src/lib/quotePhotos.ts'
 import {
   quoteCustomerSchema,
   type QuoteSubmission,
@@ -85,6 +87,31 @@ export async function submitQuote(
   }
 }
 
+function parsePhotoQuote(value: unknown) {
+  if (!value || typeof value !== 'object') return undefined
+  const row = value as Record<string, unknown>
+  if (row.propertyKind !== 'home' && row.propertyKind !== 'storefront') return undefined
+  return {
+    propertyKind: row.propertyKind,
+    windowCount: Number(row.windowCount) || 0,
+    paneCount: Number(row.paneCount) || 0,
+    stories: row.stories === 2 ? 2 : 1,
+    twoStoryWindows: row.twoStoryWindows === true,
+    windowTypes: parsePhotoWindowTypes(row.windowTypes),
+    frenchPaneNotice:
+      typeof row.frenchPaneNotice === 'string'
+        ? row.frenchPaneNotice
+        : typeof row.gridNotice === 'string'
+          ? row.gridNotice
+          : null,
+    obstructionNotice:
+      typeof row.obstructionNotice === 'string' ? row.obstructionNotice : null,
+    svg: typeof row.svg === 'string' ? row.svg.slice(0, 80_000) : '',
+    includePhotos: parsePhotoAttachments(row.photos).length > 0,
+    photos: parsePhotoAttachments(row.photos),
+  } as const
+}
+
 function parseSubmission(payload: unknown):
   | { success: true; data: QuoteSubmission }
   | { success: false; message: string } {
@@ -125,6 +152,7 @@ function parseSubmission(payload: unknown):
       quoteDisplay: body.quoteDisplay,
       lines: Array.isArray(body.lines) ? body.lines : [],
       estimateInput: body.estimateInput ?? {},
+      photoQuote: parsePhotoQuote(body.photoQuote),
       companyWebsite: body.companyWebsite ?? '',
     },
   }
@@ -163,7 +191,7 @@ async function saveQuote(
       quote_total_high: quote.quoteTotalHigh ?? null,
       quote_display: quote.quoteDisplay,
       line_items: quote.lines,
-      estimate_input: quote.estimateInput,
+      estimate_input: stripStoredPhotos(quote.estimateInput),
     })
     .select('id')
     .single()
@@ -235,10 +263,13 @@ async function emailQuote(
       lines,
       '',
       quote.comments ? `Comments:\n${quote.comments}` : '',
+      quote.photoQuote?.photos?.length
+        ? `Photos included to help give a general overall impression of the job type: ${quote.photoQuote.photos.length}`
+        : '',
     ]
       .filter(Boolean)
       .join('\n'),
-    attachments: [attachment],
+    attachments: [attachment, ...photoMailAttachments(quote)],
   })
 
   if (sameInbox) return { office, customer: office }
@@ -266,6 +297,31 @@ async function emailQuote(
   })
 
   return { office, customer }
+}
+
+function photoMailAttachments(quote: QuoteSubmission) {
+  return (quote.photoQuote?.photos ?? []).map((photo, index) => ({
+    filename: `${photoSlotLabel(photo.slot).replaceAll(' ', '-').toLowerCase()}-${index + 1}.jpg`,
+    content: Buffer.from(photo.dataUrl.split(',')[1] ?? '', 'base64'),
+    contentType: 'image/jpeg',
+  }))
+}
+
+function stripStoredPhotos(value: unknown) {
+  if (!value || typeof value !== 'object') return value ?? {}
+  const row = { ...(value as Record<string, unknown>) }
+  if (row.photoQuote && typeof row.photoQuote === 'object') {
+    const photoQuote = { ...(row.photoQuote as Record<string, unknown>) }
+    photoQuote.photos = Array.isArray(photoQuote.photos)
+      ? photoQuote.photos.map((photo) =>
+          photo && typeof photo === 'object'
+            ? { slot: (photo as { slot?: unknown }).slot ?? 'other' }
+            : photo,
+        )
+      : []
+    row.photoQuote = photoQuote
+  }
+  return row
 }
 
 async function sendMail(transport: Transporter, message: SendMailOptions) {

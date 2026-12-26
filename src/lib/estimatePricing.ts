@@ -4,7 +4,7 @@ export type ServiceId = (typeof siteConfig.services)[number]['id']
 
 export type CommercialSide = 'in' | 'out'
 
-export type ServiceFrequency = 'bimonthly' | 'monthly' | 'quarterly'
+export type ServiceFrequency = 'weekly' | 'bimonthly' | 'monthly' | 'quarterly'
 
 export type ScreenRepairCounts = {
   xsS: number
@@ -136,22 +136,30 @@ export const RESIDENTIAL_WATER_STAIN_PER_PANE = 10
 export const RESIDENTIAL_POST_CONSTRUCTION_RATE = 0.5
 
 export const COMMERCIAL_MIN_PANES = 5
-export const COMMERCIAL_PER_PANE = 3
-/** Inside add-on: flat rate per pane. */
-export const COMMERCIAL_INSIDE_PER_PANE = 3
+export const COMMERCIAL_PER_PANE_MIN = 1
+export const COMMERCIAL_PER_PANE_MAX = 3
+/** Inside add-on: same $1–$3 range as outside. */
+export const COMMERCIAL_INSIDE_PER_PANE_MIN = 1
+export const COMMERCIAL_INSIDE_PER_PANE_MAX = 3
 /** Post-construction add-on: outside subtotal plus 50%. */
 export const COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER = 1.5
 
-export const SERVICE_FREQUENCY_SURCHARGE: Record<ServiceFrequency, number> = {
+export const SERVICE_FREQUENCY_ADJUSTMENT: Record<ServiceFrequency, number> = {
+  weekly: 0,
   bimonthly: 0,
   monthly: 0.1,
   quarterly: 0.3,
 }
 
 export const serviceFrequencyLabels: Record<ServiceFrequency, string> = {
+  weekly: 'Weekly',
   bimonthly: 'Bi-monthly',
   monthly: 'Monthly',
   quarterly: 'Quarterly',
+}
+
+export function formatCommercialPaneRate() {
+  return `$${COMMERCIAL_PER_PANE_MIN}–$${COMMERCIAL_PER_PANE_MAX}`
 }
 
 type PriceBand = { min: number; max: number }
@@ -205,30 +213,34 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
 
   if (input.services.commercial) {
     const panes = Math.max(0, input.commercialPanes)
-    const outside = panes * COMMERCIAL_PER_PANE
+    const outside = panes * COMMERCIAL_PER_PANE_MIN
+    const outsideHigh = panes * COMMERCIAL_PER_PANE_MAX
     lines.push({
       id: 'commercial',
       label: `Commercial windows (outside, ${panes} panes)`,
       amount: outside,
-      amountHigh: outside,
+      amountHigh: outsideHigh,
+      note: `${formatCommercialPaneRate()}/pane`,
     })
     if (input.commercialSide === 'in') {
-      const inside = panes * COMMERCIAL_INSIDE_PER_PANE
+      const inside = panes * COMMERCIAL_INSIDE_PER_PANE_MIN
+      const insideHigh = panes * COMMERCIAL_INSIDE_PER_PANE_MAX
       lines.push({
         id: 'commercial-inside',
         label: `Inside glass (${panes} panes)`,
         amount: inside,
-        amountHigh: inside,
-        note: `$${COMMERCIAL_INSIDE_PER_PANE}/pane`,
+        amountHigh: insideHigh,
+        note: `${formatCommercialPaneRate()}/pane`,
       })
     }
     if (input.commercialPostConstruction) {
       const addOn = Math.round(outside * COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER)
+      const addOnHigh = Math.round(outsideHigh * COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER)
       lines.push({
         id: 'commercial-post-construction',
         label: 'Post construction cleaning',
         amount: addOn,
-        amountHigh: addOn,
+        amountHigh: addOnHigh,
         note: 'Outside rate + 50%',
       })
     }
@@ -378,23 +390,24 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
     input.services.commercial &&
     !input.commercialPostConstruction &&
     input.serviceFrequency
-      ? SERVICE_FREQUENCY_SURCHARGE[input.serviceFrequency]
+      ? SERVICE_FREQUENCY_ADJUSTMENT[input.serviceFrequency]
       : 0
   let total = subtotal
   let totalHigh = subtotalHigh
 
-  if (frequencyRate > 0 && input.serviceFrequency && lines.length > 0) {
-    const surcharge = Math.round(subtotal * frequencyRate)
-    const surchargeHigh = Math.round(subtotalHigh * frequencyRate)
+  if (frequencyRate !== 0 && input.serviceFrequency && lines.length > 0) {
+    const adjustment = Math.round(subtotal * frequencyRate)
+    const adjustmentHigh = Math.round(subtotalHigh * frequencyRate)
+    const percent = Math.round(Math.abs(frequencyRate) * 100)
     lines.push({
       id: 'service-frequency',
       label: `${serviceFrequencyLabels[input.serviceFrequency]} schedule`,
-      amount: surcharge,
-      amountHigh: surchargeHigh !== surcharge ? surchargeHigh : undefined,
-      note: `+${Math.round(frequencyRate * 100)}%`,
+      amount: adjustment,
+      amountHigh: adjustmentHigh !== adjustment ? adjustmentHigh : undefined,
+      note: `${frequencyRate < 0 ? '−' : '+'}${percent}%`,
     })
-    total = subtotal + surcharge
-    totalHigh = subtotalHigh + surchargeHigh
+    total = subtotal + adjustment
+    totalHigh = subtotalHigh + adjustmentHigh
   }
 
   return {

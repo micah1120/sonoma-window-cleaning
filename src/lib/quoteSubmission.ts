@@ -31,6 +31,20 @@ export type QuoteLinePayload = {
   note?: string
 }
 
+export type QuotePhotoQuotePayload = {
+  propertyKind: 'home' | 'storefront'
+  windowCount: number
+  paneCount: number
+  stories: 1 | 2
+  twoStoryWindows: boolean
+  windowTypes?: { kind: string; windowCount: number; paneCount: number }[]
+  frenchPaneNotice?: string | null
+  obstructionNotice: string | null
+  svg?: string
+  includePhotos?: boolean
+  photos?: { slot: string; dataUrl: string }[]
+}
+
 export type QuoteSubmission = QuoteCustomer & {
   serviceId: string
   serviceLabel: string
@@ -39,6 +53,7 @@ export type QuoteSubmission = QuoteCustomer & {
   quoteDisplay: string
   lines: QuoteLinePayload[]
   estimateInput: unknown
+  photoQuote?: QuotePhotoQuotePayload
   companyWebsite?: string
 }
 

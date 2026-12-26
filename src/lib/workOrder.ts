@@ -1,4 +1,5 @@
 import type { QuoteLinePayload } from '@/lib/quoteSubmission'
+import { frontQuotePhoto, isQuotePhotoDataUrl, photoSlotLabel } from '@/lib/quotePhotos'
 import { siteConfig } from '@/config/site'
 
 const officePhone = '707-790-6968'
@@ -19,6 +20,9 @@ export type WorkOrderDocument = {
   quoteDisplay: string
   lines: QuoteLinePayload[]
   reference?: string
+  buildingSvg?: string
+  photoQuoteNote?: string
+  photos?: { slot: string; dataUrl: string }[]
 }
 
 export function openWorkOrder(order: WorkOrderDocument) {
@@ -59,6 +63,25 @@ export function renderWorkOrderHtml(
         </tr>`,
     )
     .join('')
+  const photos = (order.photos ?? []).filter((photo) => isQuotePhotoDataUrl(photo.dataUrl))
+  const jobPhoto = frontQuotePhoto(photos)
+  const photoSection =
+    photos.length > 0
+      ? `<section class="photos">
+        <p class="kicker">Submitted photos</p>
+        <p class="photo-note">Included to help give a general overall impression of the job type.</p>
+        <div class="photo-grid">
+          ${photos
+            .map(
+              (photo) => `<figure>
+            <img src="${photo.dataUrl}" alt="" />
+            <figcaption>${escapeHtml(photoSlotLabel(photo.slot))}</figcaption>
+          </figure>`,
+            )
+            .join('')}
+        </div>
+      </section>`
+      : ''
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -217,6 +240,35 @@ export function renderWorkOrderHtml(
       line-height: 1.45;
       text-align: right;
     }
+    .reference { margin-top: 22px; }
+    .reference img { display: block; width: 100%; height: auto; margin: 12px 0 0; border-radius: 12px; }
+    .photo-note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .photos { margin-top: 22px; }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .photo-grid figure { margin: 0; }
+    .photo-grid img {
+      display: block;
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .photo-grid figcaption {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
     .comments { margin-top: 22px; }
     .comments p {
       margin: 0;
@@ -324,6 +376,16 @@ export function renderWorkOrderHtml(
         <span class="total-value">${escapeHtml(order.quoteDisplay)}</span>
       </div>
       <p class="fine">Final price is confirmed on site. This work order is not an invoice.</p>
+      ${
+        order.photoQuoteNote || jobPhoto
+          ? `<section class="reference">
+        <p class="kicker">Job image</p>
+        ${jobPhoto ? `<img src="${jobPhoto.dataUrl}" alt="" />` : ''}
+        ${order.photoQuoteNote ? `<p class="photo-note">${escapeHtml(order.photoQuoteNote)}</p>` : ''}
+      </section>`
+          : ''
+      }
+      ${photoSection}
       <section class="comments">
         <p class="kicker">Comments</p>
         <p>${escapeHtml(order.comments.trim() || 'None')}</p>

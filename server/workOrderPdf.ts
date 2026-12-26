@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 
+import { frontQuotePhoto, photoSlotLabel } from '../src/lib/quotePhotos.ts'
 import type { QuoteSubmission } from '../src/lib/quoteSubmission.ts'
 
 const officePhone = '707-790-6968'
@@ -138,6 +139,14 @@ export async function renderWorkOrderPdf(quote: QuoteSubmission, id: string) {
   })
   y -= 28
 
+  if (quote.photoQuote) {
+    y = await drawPhotoQuoteReference(pdf, page, font, bold, y, quote.photoQuote)
+  }
+
+  if (quote.photoQuote?.photos?.length) {
+    await drawSubmittedPhotos(pdf, font, bold, quote.photoQuote.photos)
+  }
+
   page.drawText('COMMENTS', { x: 54, y, size: 9, font: bold, color: muted })
   y -= 16
   const comments = quote.comments.trim() || 'None'
@@ -158,6 +167,55 @@ export async function renderWorkOrderPdf(quote: QuoteSubmission, id: string) {
   })
 
   return { filename: `${number}.pdf`, bytes: await pdf.save() }
+}
+
+async function drawSubmittedPhotos(
+  pdf: PDFDocument,
+  font: PDFFont,
+  bold: PDFFont,
+  photos: { slot: string; dataUrl: string }[],
+) {
+  for (const [index, photo] of photos.entries()) {
+    const page = pdf.addPage([612, 792])
+    page.drawText('SUBMITTED PHOTOS', { x: 54, y: 740, size: 9, font: bold, color: muted })
+    page.drawText('Included to help give a general overall impression of the job type.', {
+      x: 54,
+      y: 722,
+      size: 11,
+      font,
+      color: ink,
+    })
+    page.drawText(`${photoSlotLabel(photo.slot)} · ${index + 1} of ${photos.length}`, {
+      x: 54,
+      y: 700,
+      size: 10,
+      font,
+      color: muted,
+    })
+    try {
+      const bytes = Uint8Array.from(Buffer.from(photo.dataUrl.split(',')[1] ?? '', 'base64'))
+      const image = await pdf.embedJpg(bytes)
+      const maxW = 504
+      const maxH = 620
+      const scale = Math.min(maxW / image.width, maxH / image.height)
+      const width = image.width * scale
+      const height = image.height * scale
+      page.drawImage(image, {
+        x: 54 + (maxW - width) / 2,
+        y: 64,
+        width,
+        height,
+      })
+    } catch {
+      page.drawText('This photo could not be added to the PDF.', {
+        x: 54,
+        y: 660,
+        size: 11,
+        font,
+        color: muted,
+      })
+    }
+  }
 }
 
 async function loadLogo(pdf: PDFDocument) {
@@ -216,6 +274,52 @@ function drawSection(
     }
   }
   return y - 8
+}
+
+async function drawPhotoQuoteReference(
+  pdf: PDFDocument,
+  page: PDFPage,
+  font: PDFFont,
+  bold: PDFFont,
+  y: number,
+  photoQuote: NonNullable<QuoteSubmission['photoQuote']>,
+) {
+  page.drawText('JOB IMAGE', { x: 54, y, size: 9, font: bold, color: muted })
+  y -= 16
+  const jobPhoto = frontQuotePhoto(photoQuote.photos)
+  if (jobPhoto && y > 220) {
+    try {
+      const bytes = Uint8Array.from(Buffer.from(jobPhoto.dataUrl.split(',')[1] ?? '', 'base64'))
+      const image = await pdf.embedJpg(bytes)
+      const maxW = 240
+      const maxH = 160
+      const scale = Math.min(maxW / image.width, maxH / image.height)
+      const width = image.width * scale
+      const height = image.height * scale
+      page.drawImage(image, { x: 54, y: y - height, width, height })
+      y -= height + 12
+    } catch {
+      // Keep the pane summary even if the front photo cannot be embedded.
+    }
+  }
+  const label = `${photoQuote.propertyKind === 'home' ? 'Home' : 'Storefront'} · ${photoQuote.stories}-story · ${photoQuote.paneCount} panes`
+  page.drawText(label, { x: 54, y, size: 11, font, color: ink })
+  y -= 18
+  if (photoQuote.frenchPaneNotice) {
+    for (const line of wrapText(photoQuote.frenchPaneNotice, font, 10, 500)) {
+      page.drawText(line, { x: 54, y, size: 10, font, color: muted })
+      y -= 13
+    }
+    y -= 4
+  }
+  if (photoQuote.obstructionNotice) {
+    for (const line of wrapText(photoQuote.obstructionNotice, font, 10, 500)) {
+      page.drawText(line, { x: 54, y, size: 10, font, color: muted })
+      y -= 13
+    }
+    y -= 8
+  }
+  return y
 }
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number) {

@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 
 import {
-  COMMERCIAL_INSIDE_PER_PANE,
   COMMERCIAL_MIN_PANES,
-  COMMERCIAL_PER_PANE,
   COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
+  formatCommercialPaneRate,
   RESIDENTIAL_MIN_PANES,
   RESIDENTIAL_INSIDE_PER_PANE,
   RESIDENTIAL_OUTSIDE_PER_PANE,
@@ -36,6 +35,8 @@ type EstimateQuoteFieldsProps = {
   variant?: 'overlay' | 'modal'
   /** When set, only this service's options are shown. */
   serviceId?: ServiceId
+  /** Photo quotes keep the counted pane total fixed. */
+  lockPaneCount?: boolean
 }
 
 export function EstimateQuoteFields({
@@ -43,6 +44,7 @@ export function EstimateQuoteFields({
   onChange,
   variant = 'overlay',
   serviceId,
+  lockPaneCount = false,
 }: EstimateQuoteFieldsProps) {
   function setField<K extends keyof EstimateInput>(
     key: K,
@@ -78,21 +80,23 @@ export function EstimateQuoteFields({
     >
       {showService('commercial') ? (
         <FieldBlock dense={dense}>
+          {lockPaneCount ? null : (
           <StepperRow
             dense={dense}
             editableValue
             label="Commercial window panes"
-            hint={`$${COMMERCIAL_PER_PANE} outside · ${COMMERCIAL_MIN_PANES} minimum`}
+            hint={`${formatCommercialPaneRate()} outside · ${COMMERCIAL_MIN_PANES} minimum`}
             value={input.commercialPanes}
             min={0}
             max={500}
             onChange={(value) => setField('commercialPanes', value)}
           />
+          )}
           <AddInsideOption
             dense={dense}
             added={input.commercialSide === 'in'}
-            insideHintAdded={`Adds $${COMMERCIAL_INSIDE_PER_PANE} per pane`}
-            insideHintIdle={`Outside is included. Add interior glass at $${COMMERCIAL_INSIDE_PER_PANE}/pane.`}
+            insideHintAdded={`Adds ${formatCommercialPaneRate()} per pane`}
+            insideHintIdle={`Outside is included. Add interior glass at ${formatCommercialPaneRate()}/pane.`}
             onChange={(added) => setField('commercialSide', added ? 'in' : 'out')}
           />
           <ServiceFrequencyOptions
@@ -117,6 +121,7 @@ export function EstimateQuoteFields({
 
       {showService('residential') ? (
         <FieldBlock dense={dense}>
+          {lockPaneCount ? null : (
           <StepperRow
             dense={dense}
             editableValue
@@ -127,6 +132,7 @@ export function EstimateQuoteFields({
             max={500}
             onChange={(value) => setField('residentialPanes', value)}
           />
+          )}
           <AddInsideOption
             dense={dense}
             added={input.residentialInside}
@@ -288,6 +294,11 @@ const serviceFrequencyOptions: Array<{
   label: string
   hint: string
 }> = [
+  {
+    id: 'weekly',
+    label: 'Weekly',
+    hint: 'No credit · price stays the same',
+  },
   {
     id: 'bimonthly',
     label: 'Bi-monthly',

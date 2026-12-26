@@ -10,6 +10,8 @@ type ApiResponse = {
   json: (body: unknown) => void
 }
 
+export const maxDuration = 60
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, message: 'Use POST.' })

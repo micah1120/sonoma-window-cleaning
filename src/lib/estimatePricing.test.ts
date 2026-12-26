@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  COMMERCIAL_INSIDE_PER_PANE,
-  COMMERCIAL_PER_PANE,
+  COMMERCIAL_INSIDE_PER_PANE_MAX,
+  COMMERCIAL_INSIDE_PER_PANE_MIN,
+  COMMERCIAL_PER_PANE_MAX,
+  COMMERCIAL_PER_PANE_MIN,
   COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
   RESIDENTIAL_INSIDE_PER_PANE,
   RESIDENTIAL_OUTSIDE_PER_PANE,
@@ -45,7 +47,7 @@ describe('estimate input helpers', () => {
 })
 
 describe('computeEstimate', () => {
-  it('charges commercial panes at $3 for the count entered', () => {
+  it('quotes commercial panes as a $1–$3 range for the count entered', () => {
     const belowMin = computeEstimate({
       ...defaultEstimateInput,
       services: {
@@ -59,7 +61,10 @@ describe('computeEstimate', () => {
       },
       commercialPanes: 3,
     })
-    expect(belowMin.lines[0]?.amount).toBe(3 * COMMERCIAL_PER_PANE)
+    expect(belowMin.lines[0]?.amount).toBe(3 * COMMERCIAL_PER_PANE_MIN)
+    expect(belowMin.lines[0]?.amountHigh).toBe(3 * COMMERCIAL_PER_PANE_MAX)
+    expect(belowMin.total).toBe(3 * COMMERCIAL_PER_PANE_MIN)
+    expect(belowMin.totalHigh).toBe(3 * COMMERCIAL_PER_PANE_MAX)
 
     const above = computeEstimate({
       ...defaultEstimateInput,
@@ -74,10 +79,11 @@ describe('computeEstimate', () => {
       },
       commercialPanes: 25,
     })
-    expect(above.lines[0]?.amount).toBe(25 * COMMERCIAL_PER_PANE)
+    expect(above.lines[0]?.amount).toBe(25 * COMMERCIAL_PER_PANE_MIN)
+    expect(above.lines[0]?.amountHigh).toBe(25 * COMMERCIAL_PER_PANE_MAX)
   })
 
-  it('keeps outside pricing and adds inside on top', () => {
+  it('keeps outside pricing and adds inside on the same $1–$3 range', () => {
     const result = computeEstimate({
       ...defaultEstimateInput,
       services: {
@@ -92,10 +98,14 @@ describe('computeEstimate', () => {
       commercialPanes: 10,
       commercialSide: 'in',
     })
-    const outside = 10 * COMMERCIAL_PER_PANE
+    const outside = 10 * COMMERCIAL_PER_PANE_MIN
+    const outsideHigh = 10 * COMMERCIAL_PER_PANE_MAX
     expect(result.lines[0]?.amount).toBe(outside)
-    expect(result.lines[1]?.amount).toBe(10 * COMMERCIAL_INSIDE_PER_PANE)
-    expect(result.total).toBe(outside + 10 * COMMERCIAL_INSIDE_PER_PANE)
+    expect(result.lines[0]?.amountHigh).toBe(outsideHigh)
+    expect(result.lines[1]?.amount).toBe(10 * COMMERCIAL_INSIDE_PER_PANE_MIN)
+    expect(result.lines[1]?.amountHigh).toBe(10 * COMMERCIAL_INSIDE_PER_PANE_MAX)
+    expect(result.total).toBe(outside + 10 * COMMERCIAL_INSIDE_PER_PANE_MIN)
+    expect(result.totalHigh).toBe(outsideHigh + 10 * COMMERCIAL_INSIDE_PER_PANE_MAX)
   })
 
   it('adds post construction cleaning at outside rate plus 50%', () => {
@@ -114,14 +124,21 @@ describe('computeEstimate', () => {
       commercialSide: 'in',
       commercialPostConstruction: true,
     })
-    const outside = 10 * COMMERCIAL_PER_PANE
-    const inside = 10 * COMMERCIAL_INSIDE_PER_PANE
+    const outside = 10 * COMMERCIAL_PER_PANE_MIN
+    const outsideHigh = 10 * COMMERCIAL_PER_PANE_MAX
+    const inside = 10 * COMMERCIAL_INSIDE_PER_PANE_MIN
+    const insideHigh = 10 * COMMERCIAL_INSIDE_PER_PANE_MAX
     const postConstruction = Math.round(
       outside * COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
     )
+    const postConstructionHigh = Math.round(
+      outsideHigh * COMMERCIAL_POST_CONSTRUCTION_MULTIPLIER,
+    )
     expect(result.lines).toHaveLength(3)
     expect(result.lines[2]?.amount).toBe(postConstruction)
+    expect(result.lines[2]?.amountHigh).toBe(postConstructionHigh)
     expect(result.total).toBe(outside + inside + postConstruction)
+    expect(result.totalHigh).toBe(outsideHigh + insideHigh + postConstructionHigh)
   })
 
   it('starts a commercial quote on outside pricing', () => {
@@ -463,7 +480,7 @@ describe('computeEstimate', () => {
     )
   })
 
-  it('applies frequency surcharges on commercial quotes only', () => {
+  it('applies frequency adjustments on commercial quotes only', () => {
     const commercial = {
       ...defaultEstimateInput,
       services: {
@@ -477,21 +494,31 @@ describe('computeEstimate', () => {
       },
       commercialPanes: 10,
     }
+    const outside = 10 * COMMERCIAL_PER_PANE_MIN
+    const outsideHigh = 10 * COMMERCIAL_PER_PANE_MAX
+
+    const weekly = computeEstimate({ ...commercial, serviceFrequency: 'weekly' })
+    expect(weekly.lines.some((line) => line.id === 'service-frequency')).toBe(false)
+    expect(weekly.total).toBe(outside)
+    expect(weekly.totalHigh).toBe(outsideHigh)
 
     const bimonthly = computeEstimate({
       ...commercial,
       serviceFrequency: 'bimonthly',
     })
-    expect(bimonthly.total).toBe(10 * COMMERCIAL_PER_PANE)
+    expect(bimonthly.total).toBe(outside)
+    expect(bimonthly.totalHigh).toBe(outsideHigh)
 
     const monthly = computeEstimate({ ...commercial, serviceFrequency: 'monthly' })
-    expect(monthly.total).toBe(30 + 3)
+    expect(monthly.total).toBe(outside + Math.round(outside * 0.1))
+    expect(monthly.totalHigh).toBe(outsideHigh + Math.round(outsideHigh * 0.1))
 
     const quarterly = computeEstimate({
       ...commercial,
       serviceFrequency: 'quarterly',
     })
-    expect(quarterly.total).toBe(30 + 9)
+    expect(quarterly.total).toBe(outside + Math.round(outside * 0.3))
+    expect(quarterly.totalHigh).toBe(outsideHigh + Math.round(outsideHigh * 0.3))
 
     const residential = computeEstimate({
       ...defaultEstimateInput,

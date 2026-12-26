@@ -38,6 +38,10 @@ Copy `.env.example` → `.env.local`:
 
 On **Vercel**, add the same `VITE_*` variables for Production (and Preview if needed). Never commit `.env.local`.
 
+### Photo quote API (`/api/photo-quote`)
+
+The photo quote option sends each building photo to `/api/photo-quote`. The server uses Grok vision to count each pane, note one- or two-story glass, and flag bushes, trees, or structures blocking a pane. Add `XAI_API_KEY` in `.env.local` and in Vercel, then restart or redeploy.
+
 ### Quote & work order API (`/api/quote`)
 
 The quote modal posts to `/api/quote` on the same domain (works on `www` and on `*.vercel.app`). `vercel.json` leaves `/api/*` routes alone; everything else is the Vite SPA.
@@ -60,6 +64,8 @@ Copy `.env.example` → `.env.local`, then set:
 | `SMTP_USER` | Server only | Mailbox that sends mail, e.g. `admin@sonomawindowcleaning.com` |
 | `SMTP_PASS` | Server only | That mailbox password from DreamHost |
 | `QUOTE_TO_EMAIL` | Server optional | Inbox for work orders (defaults to `admin@sonomawindowcleaning.com`) |
+| `XAI_API_KEY` | Server only | Grok vision key for photo quotes. Create one at [console.x.ai](https://console.x.ai) |
+| `PHOTO_QUOTE_MODEL` | Server optional | Vision model (defaults to `grok-4.7`) |
 
 In **Vercel → sonoma-window-cleaning → Settings → Environment Variables**, add the same server variables for **Production**, then **Redeploy** the latest deployment so the function picks them up.
 
