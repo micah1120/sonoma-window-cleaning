@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   aggregatePhotoAnalyses,
+  dedupeRibbonStorefrontBands,
   extractJsonObject,
   obstructionNotice,
   parsePhotoAnalysisText,
@@ -229,6 +230,25 @@ describe('photo quote totals', () => {
     ])
     expect(photoQuoteComment(summary)).toContain('Awning over entry glass')
     expect(photoQuoteComment(summary)).toContain('6 panes')
+  })
+
+  it('does not double-count a one-story storefront ribbon listed in upper and main rows', () => {
+    const ribbonPairs = Array.from({ length: 9 }, () => ({
+      upper: { role: 'window' as const, kind: 'storefront' as const, row: 'upper' as const, x: 0, y: 0.04, w: 0.1, h: 0.2, panes: 1, blocked: false },
+      main: { role: 'window' as const, kind: 'storefront' as const, row: 'main' as const, x: 0, y: 0.28, w: 0.1, h: 0.6, panes: 1, blocked: false },
+    }))
+    const duplicated = ribbonPairs.flatMap((pair) => [pair.upper, pair.main])
+    const parsed = parsePhotoSideAnalysis(
+      {
+        windowCount: 18,
+        paneCount: 18,
+        stories: 1,
+        openings: duplicated,
+      },
+      'front',
+    )
+    expect(parsed.paneCount).toBe(9)
+    expect(dedupeRibbonStorefrontBands(duplicated, 1, false)).toHaveLength(9)
   })
 
   it('counts transoms, flanking windows, and double-door glass as one survey', () => {

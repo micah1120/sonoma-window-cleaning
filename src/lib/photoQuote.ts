@@ -407,15 +407,21 @@ export function parsePhotoSideAnalysis(
   )
   const typeWindows = windowTypes.reduce((sum, item) => sum + item.windowCount, 0)
   const typePanes = windowTypes.reduce((sum, item) => sum + item.paneCount, 0)
-  const openings = parsePhotoOpenings(row.openings ?? row.layout)
+  const rawOpenings = parsePhotoOpenings(row.openings ?? row.layout)
+  const stories = asStories(row.stories, twoStoryWindows)
+  const openings = dedupeRibbonStorefrontBands(rawOpenings, stories, twoStoryWindows)
+  const dedupedRibbonStorefront = rawOpenings.length > openings.length
   const openingPanes = openings.reduce((sum, item) => sum + item.panes, 0)
+  const listedPaneCount = asInt(row.paneCount, openingPanes)
   const windowCount = openings.length
     ? openingPanes
     : Math.max(asInt(row.windowCount), typeWindows)
   const paneCount = openings.length
     ? looksFrench
       ? openingPanes
-      : Math.max(openingPanes, asInt(row.paneCount, openingPanes))
+      : dedupedRibbonStorefront
+        ? openingPanes
+        : Math.max(openingPanes, listedPaneCount)
     : looksFrench
       ? Math.max(windowCount, typePanes || windowCount)
       : Math.max(windowCount, asInt(row.paneCount, windowCount), typePanes)
@@ -427,7 +433,7 @@ export function parsePhotoSideAnalysis(
     slot,
     windowCount,
     paneCount,
-    stories: asStories(row.stories, twoStoryWindows),
+    stories,
     twoStoryWindows,
     windowTypes: resolvedTypes,
     looksFrench: looksFrench || resolvedTypes.some((item) => item.kind === 'french'),
@@ -489,6 +495,30 @@ function paneCountForOpening(kind: PhotoWindowKind, listedPanes: number) {
   if (kind === 'french' || kind === 'grid') return 1
   if ((kind === 'double-hung' || kind === 'slider') && listedPanes < 2) return 2
   return listedPanes
+}
+
+function isRibbonStorefrontKind(kind: PhotoWindowKind) {
+  return kind === 'storefront' || kind === 'partition' || kind === 'ribbon'
+}
+
+/** One-story ribbon glass is often listed in upper and main rows by mistake; count it once. */
+export function dedupeRibbonStorefrontBands(
+  openings: PhotoOpening[],
+  stories: 1 | 2,
+  twoStoryWindows: boolean,
+): PhotoOpening[] {
+  if (stories !== 1 || twoStoryWindows || openings.length < 2) return openings
+  const upper = openings.filter((opening) => opening.row === 'upper')
+  const main = openings.filter((opening) => opening.row === 'main')
+  if (!upper.length || !main.length) return openings
+  const upperRibbon = upper.every(
+    (opening) => opening.role === 'window' && isRibbonStorefrontKind(opening.kind),
+  )
+  const mainRibbon = main.every(
+    (opening) => opening.role === 'window' && isRibbonStorefrontKind(opening.kind),
+  )
+  if (!upperRibbon || !mainRibbon || upper.length !== main.length) return openings
+  return main
 }
 
 function asUnit(value: unknown, fallback: number) {
@@ -564,6 +594,16 @@ export function photoQuoteComment(summary: PhotoQuoteSummary) {
 
 export function photoAnalysisPrompt(kind: PhotoPropertyKind, slot: PhotoSlotId) {
   const property = kind === 'home' ? 'residential home' : 'commercial storefront or building'
+  const storefrontRules =
+    kind === 'storefront'
+      ? `
+Storefront and ribbon glass:
+- Count each vertical lite between mullions as 1 pane.
+- A single row of tall commercial storefront glass uses row main for every lite. Do not also list an upper row for the same lite.
+- Ceiling lines, soffits, horizontal reflections, or tint bands inside tall glass are not a second row of panes.
+- Use row upper only for a separate transom or clerestory band above the main glass. Transom openings use kind transom, not storefront.
+- A one-story facade with one band of storefront glass should not double the pane count across upper and main.`
+      : ''
   return `Survey this ${property} ${slot} photo for a window-cleaning quote. Return JSON only.
 
 Count every pane of glass a cleaner would wipe. A pane is one sash or one sheet of glass, not one framed window set.
@@ -574,7 +614,7 @@ French, muntin, colonial, and interior grids stay 1 whole pane. Blind slats are 
 Ignore blinds, shades, and shutters. They are not panes and not obstructions.
 Flag glass blocked by a bush, tree, structure, vehicle, sign, snow pile, or other object.
 If you see two rows of occupied windows or upper-story glass, set stories to 2 and twoStoryWindows to true. A transom band on a one-story storefront is still one story.
-
+${storefrontRules}
 List every counted opening. Use panes 2 for a double-hung, two-sash slider, or double glass door. Use kind french or grid when the glass has small squares, and count that window as 1 pane.
 windowCount and paneCount must equal the sum of opening panes.
 Count only glass visible in this photo. If this is not a building photo, set counts to 0.

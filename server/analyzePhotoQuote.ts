@@ -180,7 +180,7 @@ async function requestVisionAnalysis(
       model: env.model?.trim() || 'grok-4.7',
       store: false,
       reasoning: { effort: 'low' },
-      prompt_cache_key: 'sonoma-photo-quote-v3',
+      prompt_cache_key: 'sonoma-photo-quote-v4',
       text: {
         format: {
           type: 'json_schema',
