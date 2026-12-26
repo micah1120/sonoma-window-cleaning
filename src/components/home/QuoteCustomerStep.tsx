@@ -15,7 +15,12 @@ import {
   type QuoteCustomer,
   type QuotePhotoQuotePayload,
 } from '@/lib/quoteSubmission'
-import { frontQuotePhoto, parsePhotoAttachments, photosForSubmission } from '@/lib/quotePhotos'
+import {
+  frontQuotePhoto,
+  parsePhotoAttachments,
+  photoSlotLabel,
+  photosForSubmission,
+} from '@/lib/quotePhotos'
 import { renderWorkOrderHtml } from '@/lib/workOrder'
 import { cn } from '@/lib/utils'
 
@@ -66,6 +71,7 @@ export function QuoteCustomerStep({
   const previewFrame = useRef<HTMLIFrameElement>(null)
   const availablePhotos = parsePhotoAttachments(photoQuote?.photos)
   const submittedPhotos = photosForSubmission(availablePhotos.length > 0, availablePhotos)
+  const jobPhoto = frontQuotePhoto(availablePhotos)
 
   const selectedServices = siteConfig.services.filter((item) => input.services[item.id])
   const service = selectedServices[0]
@@ -210,15 +216,26 @@ export function QuoteCustomerStep({
       </p>
       {photoQuote ? (
         <div className="mt-4 overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--oasis-navy)_12%,transparent)] bg-[var(--oasis-surface)] p-3">
-          {frontQuotePhoto(availablePhotos) ? (
+          {jobPhoto ? (
             <figure className="mb-3 overflow-hidden rounded-xl">
               <img
-                src={frontQuotePhoto(availablePhotos)?.dataUrl}
-                alt={photoQuote.propertyKind === 'home' ? 'Front of the home' : 'Front of the storefront'}
+                src={jobPhoto.dataUrl}
+                alt={
+                  jobPhoto.slot === 'front'
+                    ? photoQuote.propertyKind === 'home'
+                      ? 'Front of the home'
+                      : 'Front of the storefront'
+                    : photoSlotLabel(jobPhoto.slot)
+                }
                 className="aspect-[4/3] w-full object-cover"
               />
               <figcaption className="mt-2 font-sans text-xs text-[var(--oasis-navy-muted)]">
-                Job image · {photoQuote.propertyKind === 'home' ? 'Home front' : 'Storefront front'}
+                Job image ·{' '}
+                {jobPhoto.slot === 'front'
+                  ? photoQuote.propertyKind === 'home'
+                    ? 'Home front'
+                    : 'Storefront front'
+                  : photoSlotLabel(jobPhoto.slot)}
               </figcaption>
             </figure>
           ) : null}

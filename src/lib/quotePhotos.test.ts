@@ -42,4 +42,8 @@ describe('quote photo attachments', () => {
       ])?.slot,
     ).toBe('front')
   })
+
+  it('uses the first uploaded photo when there is no front photo', () => {
+    expect(frontQuotePhoto([{ slot: 'other', dataUrl: jpeg }])?.slot).toBe('other')
+  })
 })

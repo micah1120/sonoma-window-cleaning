@@ -95,7 +95,7 @@ const homeSlots: PhotoSlotConfig[] = [
     id: 'front',
     label: 'Front',
     hint: 'Stand back and capture the full front of the house.',
-    required: true,
+    required: false,
     allowMultiple: false,
   },
   {
@@ -133,7 +133,7 @@ const storefrontSlots: PhotoSlotConfig[] = [
     id: 'front',
     label: 'Storefront',
     hint: 'Photograph the full front glass, doors, and display windows.',
-    required: true,
+    required: false,
     allowMultiple: false,
   },
   {

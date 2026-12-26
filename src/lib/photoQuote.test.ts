@@ -86,6 +86,7 @@ describe('photo quote slots', () => {
         true,
       )
       expect(slots.find((slot) => slot.id === 'other')?.allowMultiple).toBe(true)
+      expect(slots.every((slot) => !slot.required)).toBe(true)
     }
   })
 })

@@ -15,7 +15,12 @@ import {
   type PhotoSlotId,
 } from '@/lib/photoQuote'
 import { photoQuoteBillableCount, seedPhotoEstimate } from '@/lib/photoQuoteEstimate'
-import { frontQuotePhoto, MAX_QUOTE_PHOTOS, parsePhotoAttachments } from '@/lib/quotePhotos'
+import {
+  frontQuotePhoto,
+  MAX_QUOTE_PHOTOS,
+  parsePhotoAttachments,
+  photoSlotLabel,
+} from '@/lib/quotePhotos'
 import { captureVideoFrame, compressPhotoFile } from '@/lib/photoQuoteImage'
 import {
   computeEstimate,
@@ -84,7 +89,8 @@ export function PhotoQuoteFlow({
   const analyzeAbortRef = useRef<AbortController | null>(null)
 
   const slots = propertyKind ? photoSlotsFor(propertyKind) : []
-  const frontReady = photos.some((photo) => photo.slot === 'front')
+  const photoReady = photos.length > 0
+  const jobPhoto = frontQuotePhoto(parsePhotoAttachments(photos))
   const result = useMemo(() => (input ? computeEstimate(input) : null), [input])
 
   useEffect(() => {
@@ -270,7 +276,7 @@ export function PhotoQuoteFlow({
   }
 
   async function analyzePhotos() {
-    if (!propertyKind || !frontReady) return
+    if (!propertyKind || !photoReady) return
     analyzeAbortRef.current?.abort()
     const controller = new AbortController()
     analyzeAbortRef.current = controller
@@ -373,7 +379,7 @@ export function PhotoQuoteFlow({
             ) : (
               <li>1. Choose a home or a storefront.</li>
             )}
-            <li>2. Allow camera access, then photograph the building, or drag and drop photos to upload.</li>
+            <li>2. Allow camera access, then photograph the building, or drag and drop photos to upload. One photo of any side, or Other, is enough to continue.</li>
             <li>3. We count each pane, including transoms and door glass, check one- or two-story glass, and flag anything blocking a pane.</li>
             <li>
               {fillOnly
@@ -392,7 +398,7 @@ export function PhotoQuoteFlow({
               <img src={serviceWindowIcons.residential} alt="" className={propertyIconClass} />
               <span className="mt-3 block font-sans text-base font-semibold">Home</span>
               <span className="mt-1 block font-sans text-sm text-current/70">
-                Front, sides, back, and any other sides with windows.
+                Any one photo is enough. Front, sides, back, or Other all work.
               </span>
             </button>
             <button
@@ -404,7 +410,7 @@ export function PhotoQuoteFlow({
               <img src={serviceWindowIcons.commercial} alt="" className={propertyIconClass} />
               <span className="mt-3 block font-sans text-base font-semibold">Storefront</span>
               <span className="mt-1 block font-sans text-sm text-current/70">
-                Start with the front glass. Add sides, back, or extra photos for a full tally.
+                Any one photo is enough. Front glass, sides, back, or Other all work.
               </span>
             </button>
           </div>
@@ -487,7 +493,7 @@ export function PhotoQuoteFlow({
                   )}
                 >
                   {slot.label}
-                  {count > 0 ? ` · ${count}` : slot.required ? ' · needed' : ''}
+                  {count > 0 ? ` · ${count}` : ''}
                 </button>
               )
             })}
@@ -496,7 +502,8 @@ export function PhotoQuoteFlow({
             {activeSlotConfig?.hint}
             {activeSlotConfig?.allowMultiple
               ? ` ${Math.max(0, MAX_QUOTE_PHOTOS - photos.length)} of ${MAX_QUOTE_PHOTOS} photo slots left.`
-              : ' One photo for this side.'}
+              : ' One photo for this side.'}{' '}
+            One photo of any side, or Other, is enough to count panes.
           </p>
 
           <div
@@ -632,7 +639,7 @@ export function PhotoQuoteFlow({
               )               : null}
               <button
                 type="button"
-                disabled={!frontReady || analyzing}
+                disabled={!photoReady || analyzing}
                 onClick={() => void analyzePhotos()}
                 className="rounded-full bg-[var(--oasis-navy)] px-5 py-2.5 font-sans text-sm font-semibold text-white disabled:opacity-40"
               >
@@ -645,15 +652,26 @@ export function PhotoQuoteFlow({
 
       {step === 'review' && summary && input && result && propertyKind ? (
         <>
-          {frontQuotePhoto(parsePhotoAttachments(photos)) ? (
+          {jobPhoto ? (
             <figure className="overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--oasis-navy)_12%,transparent)] bg-[var(--oasis-surface)]">
               <img
-                src={frontQuotePhoto(parsePhotoAttachments(photos))?.dataUrl}
-                alt={propertyKind === 'home' ? 'Front of the home' : 'Front of the storefront'}
+                src={jobPhoto.dataUrl}
+                alt={
+                  jobPhoto.slot === 'front'
+                    ? propertyKind === 'home'
+                      ? 'Front of the home'
+                      : 'Front of the storefront'
+                    : photoSlotLabel(jobPhoto.slot)
+                }
                 className="aspect-[4/3] w-full object-cover"
               />
               <figcaption className="px-3 py-2 font-sans text-xs text-[var(--oasis-navy-muted)]">
-                Job image · {propertyKind === 'home' ? 'Home front' : 'Storefront front'}
+                Job image ·{' '}
+                {jobPhoto.slot === 'front'
+                  ? propertyKind === 'home'
+                    ? 'Home front'
+                    : 'Storefront front'
+                  : photoSlotLabel(jobPhoto.slot)}
               </figcaption>
             </figure>
           ) : null}
